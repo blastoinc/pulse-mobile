@@ -1,0 +1,3 @@
+"NSSpeechRecognitionUsageDescription" = "Reconoce comandos de voz para investigar y consultar oportunidades.";
+"NSMicrophoneUsageDescription" = "Escucha cuando inicias un comando de voz de Blasto Pulse.";
+"NSSiriUsageDescription" = "Ejecuta atajos de Blasto Pulse con Siri.";

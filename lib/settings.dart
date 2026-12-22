@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'car_voice.dart';
 import 'labels.dart';
 import 'date_format.dart';
 import 'locale_controller.dart';
@@ -7,11 +8,13 @@ import 'workspace.dart';
 
 class Settings extends StatefulWidget {
   final Workspace w;
+  final CarVoiceController voice;
   final LocaleController languages;
   final ThemeMode mode;
   final ValueChanged<ThemeMode> change;
   final VoidCallback exit;
-  const Settings(this.w, this.languages, this.mode, this.change, this.exit,
+  const Settings(
+      this.w, this.voice, this.languages, this.mode, this.change, this.exit,
       {super.key});
   @override
   State<Settings> createState() => _SettingsState();
@@ -61,6 +64,14 @@ class _SettingsState extends State<Settings> {
       'license': context.l10n.validLicense
     };
     return PageBody([
+      ListenableBuilder(
+          listenable: widget.voice,
+          builder: (context, child) => ListTile(
+              leading: const Icon(Icons.record_voice_over_outlined),
+              title: Text(widget.voice.title),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                  builder: (_) => CarVoiceModeScreen(widget.voice))))),
       DropdownButtonFormField<String>(
         decoration: InputDecoration(labelText: context.l10n.language),
         initialValue: widget.languages.preference ?? 'system',

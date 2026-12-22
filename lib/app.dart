@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'car_voice.dart';
 import 'labels.dart';
 import 'locale_controller.dart';
 import 'l10n/app_localizations.dart';
@@ -54,14 +55,18 @@ class _PulseAppState extends State<PulseApp> {
   }
 
   Workspace? workspace;
+  CarVoiceController? voice;
   int index = 0;
   void enter(Workspace w) {
     workspace = w;
+    voice = CarVoiceController(w, widget.store.prefs);
     index = 0;
     languages.attach(w.client);
   }
 
   void exit() {
+    voice?.dispose();
+    voice = null;
     final old = workspace;
     workspace = null;
     languages.attach(null);
@@ -70,6 +75,7 @@ class _PulseAppState extends State<PulseApp> {
 
   @override
   void dispose() {
+    voice?.dispose();
     languages.dispose();
     workspace?.dispose();
     super.dispose();
@@ -119,7 +125,7 @@ class _PulseAppState extends State<PulseApp> {
                       Discover(w),
                       Opportunities(w),
                       Worksheets(w),
-                      Settings(w, languages, mode, (value) {
+                      Settings(w, voice!, languages, mode, (value) {
                         setState(() => mode = value);
                         widget.store.saveTheme(value.name);
                       }, exit)

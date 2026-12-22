@@ -20,3 +20,7 @@ The app uses the server's /api routes and checks api_version on JSON responses. 
 The server rounds the weighted Pulse Score to a whole number. Pain contributes 30%, frequency and willingness to pay each contribute 20%, and market gap and build feasibility each contribute 15%.
 
 API v1 represents saved state and workflow status through mobile conventions on shared tags. The app uses `saved` and `status:Validating`, for example. Opportunity updates clear the server's stress test, so run it again after editing. V1 returns handoff confirmation per request. It has no persistent handoff history or independent worksheet delete endpoint. Deleting an opportunity also deletes its worksheets.
+
+## Voice & Car Mode
+
+Open **Settings → Voice & Car Mode** in Demo Mode to try English and Spanish commands, choose automatic readout and check the phone bridge. Live handoffs send immediately. See the [CarPlay, Siri and Android Auto guide](docs/CAR_VOICE.md) for shortcuts, permissions, platform eligibility and testing.

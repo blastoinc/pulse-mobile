@@ -12,6 +12,18 @@
     "android": "dev.blasto.pulse_mobile",
     "ios": "dev.blasto.pulseMobile"
   },
+  "car_voice": {
+    "platforms": ["Apple CarPlay", "Siri AppIntents", "Android Auto"],
+    "languages": ["en", "es"],
+    "channel": "dev.blasto.pulse_mobile/car_voice",
+    "inbound": ["command", "template"],
+    "outbound": ["listen", "speak", "updateTemplate", "stop"],
+    "commands": ["listen", "research", "top", "risk", "send"],
+    "max_reply_characters": 220,
+    "max_reply_sentences": 2,
+    "session": "active phone workspace",
+    "fallback": "Cached opportunities or explicit Demo Mode. Demo handoffs only preview."
+  },
   "authentication": [
     "bearer"
   ],
@@ -28,6 +40,7 @@
     }
   ],
   "capabilities": [
+    "car_voice",
     "workspace_isolation",
     "project_sharing",
     "password_reset",
