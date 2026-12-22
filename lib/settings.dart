@@ -1,30 +1,21 @@
 import 'package:flutter/material.dart';
-<<<<<<< HEAD
 import 'car_voice.dart';
-=======
 import 'labels.dart';
 import 'date_format.dart';
 import 'locale_controller.dart';
->>>>>>> origin/main
 import 'domain.dart';
 import 'workspace.dart';
 
 class Settings extends StatefulWidget {
   final Workspace w;
-<<<<<<< HEAD
   final CarVoiceController voice;
-  final ThemeMode mode;
-  final ValueChanged<ThemeMode> change;
-  final VoidCallback exit;
-  const Settings(this.w, this.voice, this.mode, this.change, this.exit, {super.key});
-=======
   final LocaleController languages;
   final ThemeMode mode;
   final ValueChanged<ThemeMode> change;
   final VoidCallback exit;
-  const Settings(this.w, this.languages, this.mode, this.change, this.exit,
+  const Settings(
+      this.w, this.voice, this.languages, this.mode, this.change, this.exit,
       {super.key});
->>>>>>> origin/main
   @override
   State<Settings> createState() => _SettingsState();
 }
@@ -73,7 +64,6 @@ class _SettingsState extends State<Settings> {
       'license': context.l10n.validLicense
     };
     return PageBody([
-<<<<<<< HEAD
       ListenableBuilder(
           listenable: widget.voice,
           builder: (context, child) => ListTile(
@@ -82,12 +72,6 @@ class _SettingsState extends State<Settings> {
               trailing: const Icon(Icons.chevron_right),
               onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
                   builder: (_) => CarVoiceModeScreen(widget.voice))))),
-      const Heading('Appearance'),
-      SegmentedButton<ThemeMode>(segments: const [
-        ButtonSegment(value: ThemeMode.system, label: Text('System')),
-        ButtonSegment(value: ThemeMode.light, label: Text('Light')),
-        ButtonSegment(value: ThemeMode.dark, label: Text('Dark'))
-=======
       DropdownButtonFormField<String>(
         decoration: InputDecoration(labelText: context.l10n.language),
         initialValue: widget.languages.preference ?? 'system',
@@ -105,7 +89,6 @@ class _SettingsState extends State<Settings> {
             value: ThemeMode.system, label: Text(context.l10n.system)),
         ButtonSegment(value: ThemeMode.light, label: Text(context.l10n.light)),
         ButtonSegment(value: ThemeMode.dark, label: Text(context.l10n.dark))
->>>>>>> origin/main
       ], selected: {
         widget.mode
       }, onSelectionChanged: (v) => widget.change(v.first)),
