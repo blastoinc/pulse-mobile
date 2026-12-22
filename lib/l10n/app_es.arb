@@ -1,0 +1,333 @@
+{
+  "@@locale": "es",
+  "appTitle": "Blasto Pulse",
+  "demoMode": "Modo de demostración",
+  "refresh": "Actualizar",
+  "discover": "Explorar",
+  "opportunities": "Oportunidades",
+  "worksheets": "Fichas",
+  "settings": "Ajustes",
+  "checkEmail": "Revisa tu correo para obtener el código de restablecimiento.",
+  "passwordUpdated": "Contraseña actualizada. Inicia sesión para continuar.",
+  "tagline": "Descubre problemas reales con Blasto Core.",
+  "serverUrl": "URL del servidor",
+  "email": "Correo electrónico",
+  "resetToken": "Código de restablecimiento",
+  "password": "Contraseña",
+  "requestReset": "Solicitar restablecimiento",
+  "haveToken": "Tengo un código de restablecimiento",
+  "logoutFailed": "Se cerró la sesión local. No se pudo confirmar el cierre en el servidor.",
+  "owner": "Propietario del espacio de trabajo",
+  "core": "Blasto Core",
+  "vibe": "Blasto Vibe",
+  "delivery": "Envío de correo",
+  "validLicense": "Licencia o prueba vigente",
+  "appearance": "Apariencia",
+  "system": "Sistema",
+  "light": "Claro",
+  "dark": "Oscuro",
+  "walkthrough": "Guía de configuración",
+  "configured": "Configurado",
+  "offlineResearch": "Investigación sin conexión disponible",
+  "exportInstead": "También puedes exportar un resumen",
+  "configureEmail": "Configura el correo en el servidor",
+  "attention": "Requiere atención",
+  "coreUrl": "URL de Blasto Core",
+  "vibeUrl": "URL de Blasto Vibe",
+  "notifications": "Notificaciones por correo",
+  "saveConnections": "Guardar conexiones",
+  "updated": "Ajustes actualizados",
+  "license": "Licencia",
+  "resetDemo": "Los datos de demostración se restablecen al salir.",
+  "switchServer": "Cambiar de servidor",
+  "signOut": "Cerrar sesión",
+  "requiredResearch": "Indica un sector, un perfil y un proceso y selecciona un enfoque.",
+  "researchComplete": "Investigación finalizada. Revisa las oportunidades.",
+  "newRun": "Nueva investigación",
+  "industry": "Sector",
+  "persona": "Perfil",
+  "workflow": "Proceso o problema",
+  "lenses": "Enfoques de investigación",
+  "model": "Modelo de Blasto Core",
+  "prompts": "Preguntas aclaratorias",
+  "research": "Iniciar investigación",
+  "recent": "Investigaciones recientes",
+  "history": "Aquí aparecerá tu historial de investigaciones.",
+  "stressRun": "Evaluar riesgos de la investigación",
+  "stressReady": "Las evaluaciones de riesgos están en Oportunidades.",
+  "ranked": "Oportunidades clasificadas",
+  "addOpportunity": "Añadir oportunidad",
+  "search": "Buscar problemas o etiquetas",
+  "noMatches": "No hay oportunidades que coincidan.",
+  "editOpportunity": "Editar oportunidad",
+  "titleLabel": "Título",
+  "problem": "Problema",
+  "customer": "Cliente objetivo",
+  "saveOpportunity": "Guardar oportunidad",
+  "completeFields": "Completa todos los campos",
+  "sent": "Enviado a Blasto Vibe",
+  "demoBrief": "Resumen de demostración · no se envió nada",
+  "offlineBrief": "Blasto Vibe sin conexión · exporta el resumen",
+  "bundle": "Paquete JSON",
+  "openProject": "Abrir proyecto",
+  "cannotOpen": "No se puede abrir el proyecto",
+  "close": "Cerrar",
+  "confirmDelete": "¿Eliminar la oportunidad y sus fichas?",
+  "cancel": "Cancelar",
+  "delete": "Eliminar",
+  "opportunity": "Oportunidad",
+  "advocate": "Abogado del diablo",
+  "failureModes": "Posibles fallos",
+  "hurdles": "Obstáculos de distribución",
+  "unsolved": "Por qué sigue sin resolverse",
+  "experiments": "Pruebas de validación",
+  "challenge": "Revisa las hipótesis sobre demanda y distribución.",
+  "stress": "Evaluar riesgos",
+  "send": "Enviar a Blasto Vibe",
+  "createWorksheet": "Crear ficha",
+  "planAdded": "Plan añadido a Fichas",
+  "evidenceMvp": "Evidencia y producto mínimo viable",
+  "unsave": "Quitar de guardados",
+  "save": "Guardar",
+  "deleteOpportunity": "Eliminar oportunidad",
+  "tags": "Etiquetas separadas por comas",
+  "updateTags": "Actualizar etiquetas y estado",
+  "sharing": "Acceso al proyecto",
+  "teammates": "Ver miembros del equipo",
+  "teammateEmail": "Correo del miembro del equipo",
+  "share": "Compartir proyecto",
+  "notes": "Notas personales",
+  "planning": "Fichas de planificación",
+  "openOpportunity": "Abre una oportunidad para crear una ficha.",
+  "applied": "Decisiones aplicadas",
+  "preview": "Vista previa de Markdown",
+  "worksheet": "Ficha de planificación",
+  "applyAll": "Aplica todas las secciones, incluidas las opciones recomendadas.",
+  "apply": "Aplicar decisiones",
+  "exportMarkdown": "Exportar Markdown",
+  "working": "Procesando…",
+  "language": "Idioma",
+  "systemDefault": "Predeterminado del sistema",
+  "english": "English",
+  "spanish": "Español",
+  "forgot": "Olvidé mi contraseña",
+  "expires": "Vence el {date}",
+  "@expires": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "runSummary": "{industry} · {count} oportunidades · {status}",
+  "@runSummary": {
+    "placeholders": {
+      "industry": {
+        "type": "String"
+      },
+      "count": {
+        "type": "String"
+      },
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "score": "Puntuación Pulse · {value}",
+  "@score": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "recommended": "Recomendación · {choices}",
+  "@recommended": {
+    "placeholders": {
+      "choices": {
+        "type": "String"
+      }
+    }
+  },
+  "progress": "{percent}% completado · decisiones guardadas",
+  "@progress": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "failed": "No se pudo completar la solicitud. Inténtalo de nuevo.",
+  "badUrl": "Introduce una URL de servidor con https://",
+  "badVersion": "Se requiere la API v1 de Blasto Pulse",
+  "missingToken": "Falta el token de sesión",
+  "noModels": "El servidor no proporcionó modelos y enfoques de investigación.",
+  "httpError": "El servidor devolvió HTTP {code}",
+  "@httpError": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "syncFailed": "Idioma guardado en el dispositivo. Falló la sincronización con el servidor.",
+  "healthcare": "Salud",
+  "managers": "Responsables de clínicas",
+  "intake": "Admisión de pacientes",
+  "logistics": "Logística",
+  "dispatchers": "Coordinadores de transporte",
+  "freight": "recepción de mercancías",
+  "forWorkflow": "{name} para {workflow}",
+  "@forWorkflow": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "workflow": {
+        "type": "String"
+      }
+    }
+  },
+  "during": "{problem} durante el proceso de {workflow}.",
+  "@during": {
+    "placeholders": {
+      "problem": {
+        "type": "String"
+      },
+      "workflow": {
+        "type": "String"
+      }
+    }
+  },
+  "interview": "Entrevista a cinco personas del grupo «{people}» sobre su último incidente.",
+  "@interview": {
+    "placeholders": {
+      "people": {
+        "type": "String"
+      }
+    }
+  },
+  "ask": "Pide a «{buyer}» lo siguiente: {signals}.",
+  "@ask": {
+    "placeholders": {
+      "buyer": {
+        "type": "String"
+      },
+      "signals": {
+        "type": "String"
+      }
+    }
+  },
+  "architecture": "Almacenamiento SQLite aislado con cola de revisión",
+  "workaround": "La solución provisional puede costar menos que {name}.",
+  "@workaround": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "alerts": "Las falsas alarmas podrían generar más trabajo.",
+  "permission": "Obtén permiso para revisar casos reales.",
+  "rules": "Las reglas de excepción varían entre equipos y cambian a menudo.",
+  "shadow": "Observa a cinco personas del grupo «{people}» en su trabajo.",
+  "@shadow": {
+    "placeholders": {
+      "people": {
+        "type": "String"
+      }
+    }
+  },
+  "manual": "Haz una prueba manual con diez casos y mide el tiempo ahorrado.",
+  "verdict": "Continúa solo con dos pilotos remunerados.",
+  "evidence": "Evidencia",
+  "mvp": "Producto mínimo viable",
+  "suggested": "Sugerencias: {values}",
+  "@suggested": {
+    "placeholders": {
+      "values": {
+        "type": "String"
+      }
+    }
+  },
+  "planHeader": "Ficha de planificación",
+  "atTime": "{date} a las {time}",
+  "@atTime": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "signIn": "Iniciar sesión",
+  "setup": "Configuración inicial",
+  "register": "Registrarse",
+  "resetPassword": "Restablecer contraseña",
+  "all": "Todas",
+  "saved": "Guardadas",
+  "tested": "Evaluadas",
+  "newStatus": "Nueva",
+  "validating": "En validación",
+  "archived": "Archivada",
+  "viewer": "lector",
+  "editor": "editor",
+  "pain": "Gravedad del problema",
+  "frequency": "Frecuencia",
+  "pay": "Disposición a pagar",
+  "gap": "Necesidad sin cubrir",
+  "feasibility": "Viabilidad técnica",
+  "autoModel": "automático",
+  "fast": "rápido",
+  "reasoning": "razonamiento",
+  "mining": "identificación de problemas",
+  "payLens": "disposición a pagar",
+  "incumbent": "debilidades de los competidores",
+  "bottleneck": "cuellos de botella",
+  "regulation": "cambios normativos",
+  "trial": "prueba",
+  "demo": "demostración",
+  "active": "activa",
+  "expired": "vencida",
+  "unknown": "desconocida",
+  "unavailable": "no disponible",
+  "local": "local",
+  "admin": "administración",
+  "complete": "finalizada",
+  "offline": "sin conexión",
+  "buyerQuestion": "¿Quién aprueba una compra?",
+  "lead": "Responsable del equipo",
+  "founder": "Fundador",
+  "procurement": "Compras",
+  "signalsQuestion": "¿Qué evidencia puedes recopilar?",
+  "interviews": "Entrevistas",
+  "tickets": "Solicitudes de asistencia",
+  "logs": "Registros de tiempo",
+  "pilots": "Pilotos remunerados",
+  "scope": "Primera versión",
+  "threshold": "Umbral de éxito",
+  "twoPilots": "Dos pilotos remunerados",
+  "timeSaved": "25 % de tiempo ahorrado",
+  "incidents": "Tres incidentes semanales",
+  "recovery": "Cola de recuperación",
+  "documents": "La falta de documentos genera llamadas repetidas",
+  "fields": "Verificar campos obligatorios",
+  "tracker": "Control de costes",
+  "overtime": "Las horas extra ocultan los costes de corrección",
+  "delay": "Estimar el coste por retraso",
+  "inbox": "Bandeja de excepciones",
+  "spreadsheets": "Los equipos registran excepciones en hojas de cálculo privadas",
+  "importExceptions": "Importar excepciones",
+  "monitor": "Control de relevos",
+  "shifts": "Las aprobaciones se retrasan entre turnos",
+  "reviewer": "Asignar un revisor",
+  "policy": "Registro de cambios normativos",
+  "lists": "Las listas antiguas omiten requisitos nuevos",
+  "versionList": "Crear versiones de la lista",
+  "assign": "Asignar un responsable",
+  "track": "Registrar el tiempo ahorrado",
+  "sample": "Revisar una muestra",
+  "resolution": "Registrar la resolución"
+}

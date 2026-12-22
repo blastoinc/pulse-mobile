@@ -1,0 +1,333 @@
+{
+  "@@locale": "en",
+  "appTitle": "Blasto Pulse",
+  "demoMode": "Demo Mode",
+  "refresh": "Refresh",
+  "discover": "Discover",
+  "opportunities": "Opportunities",
+  "worksheets": "Worksheets",
+  "settings": "Settings",
+  "checkEmail": "Check your email for a reset token.",
+  "passwordUpdated": "Password updated. Sign in to continue.",
+  "tagline": "Discover real-world problems with Blasto Core.",
+  "serverUrl": "Server URL",
+  "email": "Email",
+  "resetToken": "Reset token",
+  "password": "Password",
+  "requestReset": "Request reset",
+  "haveToken": "I have a reset token",
+  "logoutFailed": "Local session closed. Server logout could not be confirmed.",
+  "owner": "Workspace owner",
+  "core": "Blasto Core",
+  "vibe": "Blasto Vibe",
+  "delivery": "Email delivery",
+  "validLicense": "Valid license or trial",
+  "appearance": "Appearance",
+  "system": "System",
+  "light": "Light",
+  "dark": "Dark",
+  "walkthrough": "Setup walkthrough",
+  "configured": "Configured",
+  "offlineResearch": "Offline research available",
+  "exportInstead": "Export a brief instead",
+  "configureEmail": "Configure email on the server",
+  "attention": "Needs attention",
+  "coreUrl": "Blasto Core URL",
+  "vibeUrl": "Blasto Vibe URL",
+  "notifications": "Email notifications",
+  "saveConnections": "Save connections",
+  "updated": "Settings updated",
+  "license": "License",
+  "resetDemo": "Demo data resets when you leave.",
+  "switchServer": "Switch server",
+  "signOut": "Sign out",
+  "requiredResearch": "Enter an industry, persona and workflow and select a lens.",
+  "researchComplete": "Research complete. Review Opportunities.",
+  "newRun": "New research run",
+  "industry": "Industry",
+  "persona": "Persona",
+  "workflow": "Workflow or problem",
+  "lenses": "Research lenses",
+  "model": "Blasto Core model",
+  "prompts": "Clarifying prompts",
+  "research": "Run research",
+  "recent": "Recent research runs",
+  "history": "Your research history will appear here.",
+  "stressRun": "Stress-test run",
+  "stressReady": "Stress tests ready in Opportunities.",
+  "ranked": "Ranked opportunities",
+  "addOpportunity": "Add opportunity",
+  "search": "Search problems or tags",
+  "noMatches": "No matching opportunities.",
+  "editOpportunity": "Edit opportunity",
+  "titleLabel": "Title",
+  "problem": "Problem",
+  "customer": "Target customer",
+  "saveOpportunity": "Save opportunity",
+  "completeFields": "Complete all fields",
+  "sent": "Sent to Blasto Vibe",
+  "demoBrief": "Demo brief · nothing sent",
+  "offlineBrief": "Blasto Vibe offline · export brief",
+  "bundle": "JSON bundle",
+  "openProject": "Open project",
+  "cannotOpen": "Cannot open project",
+  "close": "Close",
+  "confirmDelete": "Delete opportunity and its worksheets?",
+  "cancel": "Cancel",
+  "delete": "Delete",
+  "opportunity": "Opportunity",
+  "advocate": "Devil's Advocate",
+  "failureModes": "Failure modes",
+  "hurdles": "Distribution hurdles",
+  "unsolved": "Why unsolved",
+  "experiments": "Validation experiments",
+  "challenge": "Challenge demand and distribution assumptions.",
+  "stress": "Run stress test",
+  "send": "Send to Blasto Vibe",
+  "createWorksheet": "Create worksheet",
+  "planAdded": "Plan added to Worksheets",
+  "evidenceMvp": "Evidence and MVP",
+  "unsave": "Unsave",
+  "save": "Save",
+  "deleteOpportunity": "Delete opportunity",
+  "tags": "Tags separated by commas",
+  "updateTags": "Update tags and status",
+  "sharing": "Project sharing",
+  "teammates": "List teammates",
+  "teammateEmail": "Teammate email",
+  "share": "Share project",
+  "notes": "Custom notes",
+  "planning": "Planning Worksheets",
+  "openOpportunity": "Open an opportunity to create a worksheet.",
+  "applied": "Decisions applied",
+  "preview": "Markdown preview",
+  "worksheet": "Planning Worksheet",
+  "applyAll": "Apply all sections, including recommended choices.",
+  "apply": "Apply Decisions",
+  "exportMarkdown": "Export Markdown",
+  "working": "Working…",
+  "language": "Language",
+  "systemDefault": "System Default",
+  "english": "English",
+  "spanish": "Español",
+  "forgot": "Forgot Password",
+  "expires": "Expires {date}",
+  "@expires": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "runSummary": "{industry} · {count} opportunities · {status}",
+  "@runSummary": {
+    "placeholders": {
+      "industry": {
+        "type": "String"
+      },
+      "count": {
+        "type": "String"
+      },
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "score": "Pulse Score · {value}",
+  "@score": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "recommended": "Recommended · {choices}",
+  "@recommended": {
+    "placeholders": {
+      "choices": {
+        "type": "String"
+      }
+    }
+  },
+  "progress": "{percent}% complete · saved decisions",
+  "@progress": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "failed": "Could not complete the request. Try again.",
+  "badUrl": "Enter a server URL including https://",
+  "badVersion": "Expected Blasto Pulse API v1",
+  "missingToken": "Missing session token",
+  "noModels": "The server did not provide research models and lenses.",
+  "httpError": "Server returned HTTP {code}",
+  "@httpError": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "syncFailed": "Language saved locally. Server sync failed.",
+  "healthcare": "Healthcare",
+  "managers": "Clinic managers",
+  "intake": "Patient intake",
+  "logistics": "Logistics",
+  "dispatchers": "Dispatchers",
+  "freight": "freight intake",
+  "forWorkflow": "{name} for {workflow}",
+  "@forWorkflow": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "workflow": {
+        "type": "String"
+      }
+    }
+  },
+  "during": "{problem} during {workflow}.",
+  "@during": {
+    "placeholders": {
+      "problem": {
+        "type": "String"
+      },
+      "workflow": {
+        "type": "String"
+      }
+    }
+  },
+  "interview": "Interview five {people} about their last incident.",
+  "@interview": {
+    "placeholders": {
+      "people": {
+        "type": "String"
+      }
+    }
+  },
+  "ask": "Ask {buyer} for {signals}.",
+  "@ask": {
+    "placeholders": {
+      "buyer": {
+        "type": "String"
+      },
+      "signals": {
+        "type": "String"
+      }
+    }
+  },
+  "architecture": "Isolated SQLite storage with a review queue",
+  "workaround": "The workaround may cost less than {name}.",
+  "@workaround": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "alerts": "False alerts could add work.",
+  "permission": "Secure permission to review real cases.",
+  "rules": "Exception rules differ between teams and change often.",
+  "shadow": "Shadow five {people}.",
+  "@shadow": {
+    "placeholders": {
+      "people": {
+        "type": "String"
+      }
+    }
+  },
+  "manual": "Run a manual pilot on ten cases and measure time saved.",
+  "verdict": "Proceed only with two paid pilots.",
+  "evidence": "Evidence",
+  "mvp": "MVP",
+  "suggested": "Suggested: {values}",
+  "@suggested": {
+    "placeholders": {
+      "values": {
+        "type": "String"
+      }
+    }
+  },
+  "planHeader": "Planning worksheet",
+  "atTime": "{date} at {time}",
+  "@atTime": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "signIn": "Sign in",
+  "setup": "Initial Setup",
+  "register": "Register",
+  "resetPassword": "Reset password",
+  "all": "All",
+  "saved": "Saved",
+  "tested": "Tested",
+  "newStatus": "New",
+  "validating": "Validating",
+  "archived": "Archived",
+  "viewer": "viewer",
+  "editor": "editor",
+  "pain": "Pain severity",
+  "frequency": "Frequency",
+  "pay": "Willingness to pay",
+  "gap": "Market gap",
+  "feasibility": "Build feasibility",
+  "autoModel": "auto",
+  "fast": "fast",
+  "reasoning": "reasoning",
+  "mining": "pain mining",
+  "payLens": "willingness to pay",
+  "incumbent": "incumbent weakness",
+  "bottleneck": "workflow bottlenecks",
+  "regulation": "regulatory shifts",
+  "trial": "trial",
+  "demo": "demo",
+  "active": "active",
+  "expired": "expired",
+  "unknown": "unknown",
+  "unavailable": "unavailable",
+  "local": "local",
+  "admin": "admin",
+  "complete": "complete",
+  "offline": "offline",
+  "buyerQuestion": "Who approves a purchase?",
+  "lead": "Team lead",
+  "founder": "Founder",
+  "procurement": "Procurement",
+  "signalsQuestion": "What evidence can you collect?",
+  "interviews": "Interviews",
+  "tickets": "Support tickets",
+  "logs": "Time logs",
+  "pilots": "Paid pilots",
+  "scope": "First release",
+  "threshold": "Success threshold",
+  "twoPilots": "Two paid pilots",
+  "timeSaved": "25% time saved",
+  "incidents": "Three weekly incidents",
+  "recovery": "Recovery queue",
+  "documents": "Missing documents trigger repeat calls",
+  "fields": "Check required fields",
+  "tracker": "Cost tracker",
+  "overtime": "Correction costs disappear into overtime",
+  "delay": "Estimate cost per delay",
+  "inbox": "Exception inbox",
+  "spreadsheets": "Teams track exceptions in private spreadsheets",
+  "importExceptions": "Import exceptions",
+  "monitor": "Handoff monitor",
+  "shifts": "Approvals stall between shifts",
+  "reviewer": "Assign a reviewer",
+  "policy": "Policy change log",
+  "lists": "Old checklists miss new requirements",
+  "versionList": "Version the checklist",
+  "assign": "Assign an owner",
+  "track": "Track time saved",
+  "sample": "Review a sample",
+  "resolution": "Record resolution"
+}

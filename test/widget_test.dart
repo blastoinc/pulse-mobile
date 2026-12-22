@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pulse_mobile/app.dart';
+import 'package:pulse_mobile/date_format.dart';
 import 'package:pulse_mobile/server.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -25,6 +26,30 @@ Future<void> start(WidgetTester tester) async {
 }
 
 void main() {
+  setUpAll(initializeDates);
+  testWidgets('Change language offline and persist it across app restarts',
+      (tester) async {
+    await start(tester);
+    await tapLabel(tester, 'Settings');
+    await tapLabel(tester, 'System Default');
+    await tester.tap(find.text('Español').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Idioma'), findsOneWidget);
+    await tapLabel(tester, 'Explorar');
+    expect(find.text('Nueva investigación'), findsOneWidget);
+    await tapLabel(tester, 'Oportunidades');
+    expect(find.text('Cola de recuperación'), findsOneWidget);
+    await tapLabel(tester, 'Fichas');
+    await tapLabel(tester, 'Cola de recuperación');
+    expect(find.text('25% completado · decisiones guardadas'), findsOneWidget);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString('language'), 'es');
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpWidget(PulseApp(store: ServerStore(prefs)));
+    await tester.pumpAndSettle();
+    expect(find.text('Modo de demostración'), findsOneWidget);
+  });
+
   testWidgets('Demo spans all four tabs and launches a research run',
       (tester) async {
     await start(tester);

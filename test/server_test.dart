@@ -24,6 +24,30 @@ void main() {
     return client;
   }
 
+  test('Language sync uses additive Pulse settings and request headers',
+      () async {
+    final api = PulseClient('https://pulse.blasto.dev',
+        client: MockClient((request) async {
+      expect(request.url.path, '/api/settings');
+      expect(request.headers['accept-language'], 'es');
+      expect(request.method, 'PATCH');
+      expect(jsonDecode(request.body),
+          {'preferred_language': 'es', 'locale': 'es'});
+      return http.Response(
+          '{"api_version":"1","settings":{"preferred_language":"es-MX"}}', 200);
+    }), language: 'es');
+    addTearDown(api.close);
+    await api.saveLanguage('es');
+    expect(api.accountLanguage, 'es');
+  });
+  test('Account preference wins over negotiated locale', () async {
+    final api = mock('GET', 'auth/me', {
+      'user': {'preferred_language': 'es-419'},
+      'locale': 'en'
+    });
+    await api.me();
+    expect(api.accountLanguage, 'es');
+  });
   test('Capabilities include prompts, models and version', () async {
     final api = mock(
         'GET',

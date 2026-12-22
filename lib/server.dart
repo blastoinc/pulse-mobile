@@ -1,11 +1,20 @@
 import 'dart:convert';
+import 'dart:ui' show Locale;
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'domain.dart';
+import 'language.dart';
+import 'l10n/app_localizations.dart';
 
 class ServerStore {
   final SharedPreferences prefs;
   const ServerStore(this.prefs);
+  String? get language {
+    final value = prefs.getString('language');
+    return value == 'system' ? value : normalizeLanguage(value);
+  }
+
+  Future<bool> saveLanguage(String value) => prefs.setString('language', value);
   String get url => prefs.getString('url') ?? 'https://pulse.blasto.dev';
   String get theme => prefs.getString('theme') ?? 'system';
   Future<bool> saveTheme(String name) => prefs.setString('theme', name);
@@ -15,10 +24,15 @@ class ServerStore {
 class PulseClient {
   final String baseUrl;
   final http.Client _http;
+  String language;
+  String? accountLanguage;
+  AppLocalizations get messages => lookupAppLocalizations(Locale(language));
   String token;
   String apiVersion = '';
-  PulseClient(String url, {http.Client? client, this.token = ''})
-      : baseUrl = url.trim().replaceFirst(RegExp(r'/+$'), ''),
+  PulseClient(String url,
+      {http.Client? client, this.token = '', String? language})
+      : language = normalizeLanguage(language) ?? DEFAULT_LANGUAGE,
+        baseUrl = url.trim().replaceFirst(RegExp(r'/+$'), ''),
         _http = client ?? http.Client() {
     final uri = Uri.parse(baseUrl);
     if (!['https', 'http'].contains(uri.scheme) ||
@@ -26,13 +40,14 @@ class PulseClient {
         uri.userInfo.isNotEmpty ||
         uri.hasQuery ||
         uri.hasFragment) {
-      throw const FormatException('Enter a server URL including https://');
+      throw DisplayFormatError(messages.badUrl);
     }
   }
   void close() => _http.close();
   Future<String> _send(String path, String method, Json? data) async {
     final req = http.Request(method, Uri.parse('$baseUrl/api/$path'))
-      ..followRedirects = false;
+      ..followRedirects = false
+      ..headers['Accept-Language'] = language;
     if (token.isNotEmpty) {
       req.headers['Authorization'] = 'Bearer $token';
     }
@@ -46,11 +61,11 @@ class PulseClient {
         .timeout(const Duration(seconds: 90));
     final body = utf8.decode(res.bodyBytes);
     if (res.statusCode < 200 || res.statusCode >= 300) {
-      String message = 'Server returned HTTP ${res.statusCode}';
+      String message = messages.httpError(res.statusCode.toString());
       try {
         message = str(object(jsonDecode(body))['error'], message);
       } on FormatException {/* Non-JSON proxy error. */}
-      throw Exception(message);
+      throw DisplayError(message);
     }
     return body;
   }
@@ -59,7 +74,7 @@ class PulseClient {
     final j = object(jsonDecode(await _send(path, method, data)));
     apiVersion = j['api_version'].toString();
     if (apiVersion != '1') {
-      throw const FormatException('Expected Blasto Pulse API v1');
+      throw DisplayFormatError(messages.badVersion);
     }
     return j;
   }
@@ -76,9 +91,10 @@ class PulseClient {
             : 'login';
     final j = await _call(
         'auth/$action', 'POST', {'email': email, 'password': password});
+    accountLanguage = _preference(object(j['user'])) ?? _preference(j);
     token = str(j['token']);
     if (token.isEmpty) {
-      throw const FormatException('Missing session token');
+      throw DisplayFormatError(messages.missingToken);
     }
     return token;
   }
@@ -87,7 +103,24 @@ class PulseClient {
       _call('auth/forgot-password', 'POST', {'email': email});
   Future<Json> resetPassword(String token, String password) => _call(
       'auth/reset-password', 'POST', {'token': token, 'password': password});
-  Future<Json> me() => _call('auth/me');
+  String? _preference(Json data) =>
+      normalizeLanguage(data['preferred_language']) ??
+      normalizeLanguage(data['locale']);
+
+  Future<Json> me() async {
+    final result = await _call('auth/me');
+    accountLanguage =
+        _preference(object(result['user'])) ?? _preference(result);
+    return result;
+  }
+
+  Future<void> saveLanguage(String value) async {
+    final normalized = normalizeLanguage(value);
+    if (normalized == null) return;
+    language = normalized;
+    await settings({'preferred_language': language, 'locale': language});
+  }
+
   Future<void> logout() async {
     try {
       await _call('auth/logout', 'POST');
@@ -141,8 +174,20 @@ class PulseClient {
   Future<Json> walkthrough() => _call('setup/walkthrough');
   Future<LicenseStatus> license() async => LicenseStatus.fromJson(
       object((await _call('license/status'))['license']));
-  Future<Json> settings([Json? changes]) async => object((await _call(
-      'settings', changes == null ? 'GET' : 'PATCH', changes))['settings']);
+  Future<Json> settings([Json? changes]) async {
+    final response =
+        await _call('settings', changes == null ? 'GET' : 'PATCH', changes);
+    final data = object(response['settings']);
+    // Pulse can echo Accept-Language as locale without a saved preference.
+    final preferred = normalizeLanguage(data['preferred_language']) ??
+        normalizeLanguage(response['preferred_language']);
+    final effective = normalizeLanguage(data['locale'] ?? response['locale']);
+    accountLanguage = preferred ??
+        accountLanguage ??
+        (effective == language ? null : effective);
+    return data;
+  }
+
   Future<List<Json>> shares(String id, [Json? change]) async =>
       rows((await _call('projects/$id/shares', change == null ? 'GET' : 'POST',
           change))['shares']);

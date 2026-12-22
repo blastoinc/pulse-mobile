@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'labels.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'domain.dart';
 import 'workspace.dart';
@@ -33,22 +34,22 @@ class _OpportunitiesState extends State<Opportunities> {
     final results = widget.w.items.where(matches);
     return PageBody([
       Row(children: [
-        const Expanded(child: Heading('Ranked opportunities')),
+        Expanded(child: Heading(context.l10n.ranked)),
         IconButton(
-            tooltip: 'Add opportunity',
+            tooltip: context.l10n.addOpportunity,
             icon: const Icon(Icons.add_circle_outline),
             onPressed: () => editProblem(context, widget.w))
       ]),
-      input('Search problems or tags',
+      input(context.l10n.search,
           (v) => setState(() => query = v.trim().toLowerCase())),
       Wrap(spacing: 6, children: [
         for (final f in ['All', 'Saved', '80+', 'Tested'])
           ChoiceChip(
-              label: Text(f),
+              label: Text(context.l10n.option(f)),
               selected: f == filter,
               onSelected: (_) => setState(() => filter = f))
       ]),
-      if (results.isEmpty) const Text('No matching opportunities.'),
+      if (results.isEmpty) Text(context.l10n.noMatches),
       for (final o in results)
         Card(
             child: InkWell(
@@ -70,7 +71,8 @@ class _OpportunitiesState extends State<Opportunities> {
                                     crossAxisAlignment:
                                         CrossAxisAlignment.start,
                                     children: [
-                                  Text('Pulse Score · ${o.status}'),
+                                  Text(context.l10n
+                                      .score(context.l10n.option(o.status))),
                                   Text(o.title,
                                       style: Theme.of(context)
                                           .textTheme
@@ -99,17 +101,21 @@ Future<void> editProblem(BuildContext context, Workspace w, [Opportunity? o]) {
       context: context,
       builder: (context) => AlertDialog(
               scrollable: true,
-              title: Text(o == null ? 'Add opportunity' : 'Edit opportunity'),
+              title: Text(o == null
+                  ? context.l10n.addOpportunity
+                  : context.l10n.editOpportunity),
               content: Column(mainAxisSize: MainAxisSize.min, children: [
-                input('Title', (v) => title = v, initial: title),
-                input('Problem', (v) => problem = v,
+                input(context.l10n.titleLabel, (v) => title = v,
+                    initial: title),
+                input(context.l10n.problem, (v) => problem = v,
                     initial: problem, lines: 3),
-                input('Target customer', (v) => customer = v, initial: customer)
+                input(context.l10n.customer, (v) => customer = v,
+                    initial: customer)
               ]),
               actions: [
-                ActionButton('Save opportunity', () async {
+                ActionButton(context.l10n.saveOpportunity, () async {
                   if ([title, problem, customer].any((s) => s.trim().isEmpty)) {
-                    throw const FormatException('Complete all fields');
+                    throw DisplayFormatError(context.l10n.completeFields);
                   }
                   final data = {
                     'title': title,
@@ -141,47 +147,47 @@ class _Detail extends StatelessWidget {
         builder: (context) => AlertDialog(
                 scrollable: true,
                 title: Text(result.sent
-                    ? 'Sent to Blasto Vibe'
+                    ? context.l10n.sent
                     : w.demo
-                        ? 'Demo brief · nothing sent'
-                        : 'Blasto Vibe offline · export brief'),
+                        ? context.l10n.demoBrief
+                        : context.l10n.offlineBrief),
                 content: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       SelectableText(result.brief),
                       if (!result.sent && !w.demo)
                         ExpansionTile(
-                            title: const Text('JSON bundle'),
+                            title: Text(context.l10n.bundle),
                             children: [
                               SelectableText(jsonEncode(result.bundle))
                             ])
                     ]),
                 actions: [
                   if (url != null && url.scheme == 'https')
-                    ActionButton('Open project', () async {
+                    ActionButton(context.l10n.openProject, () async {
+                      final error = context.l10n.cannotOpen;
                       if (!await launchUrl(url)) {
-                        throw Exception('Cannot open project');
+                        throw DisplayError(error);
                       }
                     }),
                   TextButton(
                       onPressed: () => Navigator.pop(context),
-                      child: const Text('Close'))
+                      child: Text(context.l10n.close))
                 ]));
   }
 
   Future<void> remove(BuildContext context) async {
     final ok = await showDialog<bool>(
         context: context,
-        builder: (context) => AlertDialog(
-                title: const Text('Delete opportunity and its worksheets?'),
-                actions: [
-                  TextButton(
-                      onPressed: () => Navigator.pop(context, false),
-                      child: const Text('Cancel')),
-                  FilledButton(
-                      onPressed: () => Navigator.pop(context, true),
-                      child: const Text('Delete'))
-                ]));
+        builder: (context) =>
+            AlertDialog(title: Text(context.l10n.confirmDelete), actions: [
+              TextButton(
+                  onPressed: () => Navigator.pop(context, false),
+                  child: Text(context.l10n.cancel)),
+              FilledButton(
+                  onPressed: () => Navigator.pop(context, true),
+                  child: Text(context.l10n.delete))
+            ]));
     if (ok != true) return;
     await w.remove(id);
     if (context.mounted) {
@@ -191,7 +197,7 @@ class _Detail extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-      appBar: AppBar(title: const Text('Opportunity')),
+      appBar: AppBar(title: Text(context.l10n.opportunity)),
       body: SafeArea(
           child: ListenableBuilder(
               listenable: w,
@@ -205,23 +211,23 @@ class _Detail extends StatelessWidget {
                   Text(o.summary),
                   Text(o.targetCustomer),
                   Panel([
-                    Heading('Pulse Score · ${o.scores.formatted}'),
+                    Heading(context.l10n.score(o.scores.formatted)),
                     for (final s in o.scores.signals.entries) ...[
-                      Text('${s.key}  ${s.value.round()}'),
+                      Text('${context.l10n.option(s.key)}  ${s.value.round()}'),
                       LinearProgressIndicator(value: s.value / 100),
                       const SizedBox(height: 10)
                     ]
                   ]),
                   Panel([
-                    const Heading("Devil's Advocate"),
+                    Heading(context.l10n.advocate),
                     if (stress != null) ...[
                       Text(stress.verdict,
                           style: Theme.of(context).textTheme.titleMedium),
                       for (final entry in {
-                        'Failure modes': stress.failureModes,
-                        'Distribution hurdles': stress.distributionHurdles,
-                        'Why unsolved': [stress.whyUnsolved],
-                        'Validation experiments': stress.validationExperiments
+                        context.l10n.failureModes: stress.failureModes,
+                        context.l10n.hurdles: stress.distributionHurdles,
+                        context.l10n.unsolved: [stress.whyUnsolved],
+                        context.l10n.experiments: stress.validationExperiments
                       }.entries) ...[
                         const SizedBox(height: 12),
                         Text(entry.key,
@@ -229,27 +235,26 @@ class _Detail extends StatelessWidget {
                         for (final line in entry.value) Text('• $line')
                       ]
                     ] else
-                      const Text(
-                          'Challenge demand and distribution assumptions.'),
-                    ActionButton('Run stress test', () => w.edit(id))
+                      Text(context.l10n.challenge),
+                    ActionButton(context.l10n.stress, () => w.edit(id))
                   ]),
-                  ActionButton('Send to Blasto Vibe', () => send(context, o)),
-                  ActionButton('Create worksheet', () async {
+                  ActionButton(context.l10n.send, () => send(context, o)),
+                  ActionButton(context.l10n.createWorksheet, () async {
                     await w.plan(o);
                     if (context.mounted) {
-                      notice(context, 'Plan added to Worksheets');
+                      notice(context, context.l10n.planAdded);
                     }
                   }),
                   Panel([
-                    const Heading('Evidence and MVP'),
+                    Heading(context.l10n.evidenceMvp),
                     for (final line in [
                       ...o.evidence,
-                      ...o.mvpScope,
+                      ...o.mvpScope.map(context.l10n.option),
                       o.architecture
                     ])
                       Text(line),
                     ActionButton(
-                        saved ? 'Unsave' : 'Save',
+                        saved ? context.l10n.unsave : context.l10n.save,
                         () => w.edit(id, {
                               'tags': saved
                                   ? (o.tags.toList()..remove('saved'))
@@ -258,9 +263,10 @@ class _Detail extends StatelessWidget {
                     _Tags(w, o, key: ValueKey(o.tags.join(','))),
                     TextButton(
                         onPressed: () => editProblem(context, w, o),
-                        child: const Text('Edit opportunity')),
+                        child: Text(context.l10n.editOpportunity)),
                     if (!w.demo) _Sharing(w, id),
-                    ActionButton('Delete opportunity', () => remove(context))
+                    ActionButton(
+                        context.l10n.deleteOpportunity, () => remove(context))
                   ])
                 ]);
               })));
@@ -281,16 +287,16 @@ class _TagsState extends State<_Tags> {
       status = widget.o.status;
   @override
   Widget build(BuildContext context) => Column(children: [
-        input('Tags separated by commas', (v) => tags = v, initial: tags),
+        input(context.l10n.tags, (v) => tags = v, initial: tags),
         Wrap(spacing: 6, children: [
           for (final s in ['New', 'Validating', 'Archived'])
             ChoiceChip(
-                label: Text(s),
+                label: Text(context.l10n.option(s)),
                 selected: status == s,
                 onSelected: (_) => setState(() => status = s))
         ]),
         ActionButton(
-            'Update tags and status',
+            context.l10n.updateTags,
             () => widget.w.edit(widget.o.id, {
                   'tags': {
                     ...tags
@@ -324,18 +330,19 @@ class _SharingState extends State<_Sharing> {
 
   @override
   Widget build(BuildContext context) =>
-      ExpansionTile(title: const Text('Project sharing'), children: [
-        ActionButton('List teammates', () => load()),
-        for (final s in shares) Text('${s["email"]} · ${s["role"]}'),
-        input('Teammate email', (v) => email = v),
+      ExpansionTile(title: Text(context.l10n.sharing), children: [
+        ActionButton(context.l10n.teammates, () => load()),
+        for (final s in shares)
+          Text('${s["email"]} · ${context.l10n.option(str(s['role']))}'),
+        input(context.l10n.teammateEmail, (v) => email = v),
         Wrap(children: [
           for (final r in ['viewer', 'editor'])
             ChoiceChip(
-                label: Text(r),
+                label: Text(context.l10n.option(r)),
                 selected: role == r,
                 onSelected: (_) => setState(() => role = r))
         ]),
-        ActionButton(
-            'Share project', () => load({'email': email.trim(), 'role': role}))
+        ActionButton(context.l10n.share,
+            () => load({'email': email.trim(), 'role': role}))
       ]);
 }

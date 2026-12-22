@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'labels.dart';
+import 'l10n/app_localizations.dart';
+import 'l10n/app_localizations_en.dart';
 import 'domain.dart';
 import 'server.dart';
 
@@ -16,6 +19,39 @@ class Workspace extends ChangeNotifier {
   int _next = 0;
   bool _closed = false;
   Workspace(this.client);
+  AppLocalizations _text = AppLocalizationsEn();
+
+  // Rebuild only generated demo copy. Keep edits, tags and worksheet answers.
+  void localize(AppLocalizations text) {
+    if (!demo || _text.localeName == text.localeName) return;
+    _text = text;
+    for (final run in _runs) {
+      if (run['sample'] == true) {
+        run.addAll({
+          'industry': text.logistics,
+          'persona': text.dispatchers,
+          'workflow': text.freight,
+        });
+      }
+      for (final item in _items.where((o) => o['run_id'] == run['id'])) {
+        final generated = demoOpportunity(item['pattern'] as int, run, text);
+        if (item['edited'] == true) {
+          generated.remove('title');
+          generated.remove('problem');
+          generated.remove('target_customer');
+        }
+        generated.remove('tags');
+        item.addAll(generated);
+      }
+    }
+    for (final item in _items) {
+      if (item.containsKey('stress_test')) {
+        item['stress_test'] = demoStress(item, text);
+      }
+    }
+    _publish();
+  }
+
   @override
   void dispose() {
     _closed = true;
@@ -61,13 +97,14 @@ class Workspace extends ChangeNotifier {
         SetupStep('license', true)
       ];
       _generate({
-        'industry': 'Logistics',
-        'persona': 'Dispatchers',
-        'workflow': 'freight intake',
+        'sample': true,
+        'industry': _text.logistics,
+        'persona': _text.dispatchers,
+        'workflow': _text.freight,
         'model': 'auto',
         'lenses': demoLenses
       });
-      _items.first['stress_test'] = demoStress(_items.first);
+      _items.first['stress_test'] = demoStress(_items.first, _text);
       _sheets.add({
         ...demoWorksheet(_items.first, 'sample'),
         'selections': {
@@ -77,8 +114,7 @@ class Workspace extends ChangeNotifier {
     } else {
       capabilities = await api.capabilities();
       if (capabilities.models.isEmpty || capabilities.lenses.isEmpty) {
-        throw const FormatException(
-            'The server did not provide research models and lenses.');
+        throw DisplayFormatError(api.messages.noModels);
       }
       await loadSettings();
       await refresh();
@@ -120,7 +156,10 @@ class Workspace extends ChangeNotifier {
     };
     final batch = [
       for (final lens in strings(input['lenses']))
-        demoOpportunity(demoLenses.indexOf(lens), run)
+        {
+          'pattern': demoLenses.indexOf(lens),
+          ...demoOpportunity(demoLenses.indexOf(lens), run, _text),
+        }
     ];
     _items.insertAll(0, batch);
     _runs.insert(0, run);
@@ -139,7 +178,7 @@ class Workspace extends ChangeNotifier {
   Future<void> stressRun(String id) async {
     if (demo) {
       for (final o in _items.where((o) => o['run_id'] == id)) {
-        o['stress_test'] = demoStress(o);
+        o['stress_test'] = demoStress(o, _text);
       }
     } else {
       await client!.run(id, stress: true);
@@ -151,9 +190,10 @@ class Workspace extends ChangeNotifier {
     if (demo) {
       final o = _raw(id);
       if (changes == null) {
-        o['stress_test'] = demoStress(o);
+        o['stress_test'] = demoStress(o, _text);
       } else {
         o.remove('stress_test');
+        if (changes.containsKey('title')) o['edited'] = true;
         o.addAll(changes);
       }
     } else {
@@ -192,7 +232,7 @@ class Workspace extends ChangeNotifier {
     if (!demo) return client!.sendToVibe(o.id);
     final plans = sheets
         .where((s) => s.opportunityId == o.id)
-        .map((s) => s.markdownExport);
+        .map((s) => s.markdown(_text, title(s, _text)));
     return VibeHandoffResult.fromJson({
       'sent': false,
       'bundle': {
@@ -200,10 +240,10 @@ class Workspace extends ChangeNotifier {
           '# ${o.title}',
           o.summary,
           o.targetCustomer,
-          '## Evidence',
+          '## ${_text.evidence}',
           ...o.evidence,
-          '## MVP',
-          ...o.mvpScope,
+          '## ${_text.mvp}',
+          ...o.mvpScope.map(_text.option),
           o.architecture,
           ...plans
         ].join('\n\n')
@@ -211,8 +251,9 @@ class Workspace extends ChangeNotifier {
     });
   }
 
-  String title(PlanningWorksheet w) =>
-      items.where((o) => o.id == w.opportunityId).firstOrNull?.title ?? w.title;
+  String title(PlanningWorksheet w, AppLocalizations text) =>
+      items.where((o) => o.id == w.opportunityId).firstOrNull?.title ??
+      (w.title.isEmpty ? text.worksheet : w.title);
   Future<void> plan(Opportunity o) async {
     if (demo) {
       _sheets.insert(0, demoWorksheet(_raw(o.id), 'plan${_next++}'));
@@ -231,6 +272,15 @@ class Workspace extends ChangeNotifier {
     }
     _publish();
   }
+}
+
+void showFailure(BuildContext context, Object error) {
+  final message = switch (error) {
+    DisplayFormatError() => error.message,
+    DisplayError() => error.message,
+    _ => context.l10n.failed,
+  };
+  notice(context, message);
 }
 
 void notice(BuildContext context, String message) {
@@ -255,7 +305,7 @@ class _ActionButtonState extends State<ActionButton> {
       await widget.action();
     } catch (e) {
       if (mounted) {
-        notice(context, e.toString());
+        showFailure(context, e);
       }
     } finally {
       if (mounted) {
@@ -267,7 +317,7 @@ class _ActionButtonState extends State<ActionButton> {
   @override
   Widget build(BuildContext context) => FilledButton(
       onPressed: busy ? null : execute,
-      child: Text(busy ? 'Working…' : widget.label));
+      child: Text(busy ? context.l10n.working : widget.label));
 }
 
 class Panel extends StatelessWidget {
