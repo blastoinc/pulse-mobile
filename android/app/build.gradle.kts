@@ -55,3 +55,7 @@ kotlin {
 flutter {
     source = "../.."
 }
+
+dependencies {
+    implementation("androidx.car.app:app-projected:1.7.0")
+}

@@ -1,13 +1,15 @@
 import 'package:flutter/material.dart';
+import 'car_voice.dart';
 import 'domain.dart';
 import 'workspace.dart';
 
 class Settings extends StatefulWidget {
   final Workspace w;
+  final CarVoiceController voice;
   final ThemeMode mode;
   final ValueChanged<ThemeMode> change;
   final VoidCallback exit;
-  const Settings(this.w, this.mode, this.change, this.exit, {super.key});
+  const Settings(this.w, this.voice, this.mode, this.change, this.exit, {super.key});
   @override
   State<Settings> createState() => _SettingsState();
 }
@@ -44,6 +46,14 @@ class _SettingsState extends State<Settings> {
       'license': 'Valid license or trial'
     };
     return PageBody([
+      ListenableBuilder(
+          listenable: widget.voice,
+          builder: (context, child) => ListTile(
+              leading: const Icon(Icons.record_voice_over_outlined),
+              title: Text(widget.voice.title),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                  builder: (_) => CarVoiceModeScreen(widget.voice))))),
       const Heading('Appearance'),
       SegmentedButton<ThemeMode>(segments: const [
         ButtonSegment(value: ThemeMode.system, label: Text('System')),

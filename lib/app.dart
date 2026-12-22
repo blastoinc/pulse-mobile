@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'car_voice.dart';
 import 'discover.dart';
 import 'opportunities.dart';
 import 'server.dart';
@@ -45,15 +46,19 @@ class _PulseAppState extends State<PulseApp> {
       ThemeMode.values.where((m) => m.name == widget.store.theme).firstOrNull ??
           ThemeMode.system;
   Workspace? workspace;
+  CarVoiceController? voice;
   int index = 0;
   void enter(Workspace w) {
     setState(() {
       workspace = w;
+      voice = CarVoiceController(w, widget.store.prefs);
       index = 0;
     });
   }
 
   void exit() {
+    voice?.dispose();
+    voice = null;
     final old = workspace;
     setState(() => workspace = null);
     old?.dispose();
@@ -61,6 +66,7 @@ class _PulseAppState extends State<PulseApp> {
 
   @override
   void dispose() {
+    voice?.dispose();
     workspace?.dispose();
     super.dispose();
   }
@@ -106,7 +112,7 @@ class _PulseAppState extends State<PulseApp> {
                       Discover(w),
                       Opportunities(w),
                       Worksheets(w),
-                      Settings(w, mode, (value) {
+                      Settings(w, voice!, mode, (value) {
                         setState(() => mode = value);
                         widget.store.saveTheme(value.name);
                       }, exit)
