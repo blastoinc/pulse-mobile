@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'labels.dart';
+import 'date_format.dart';
 import 'workspace.dart';
 import 'worksheets.dart';
 
@@ -13,15 +15,18 @@ class _DiscoverState extends State<Discover> {
   late final caps = widget.w.capabilities;
   late final lenses = caps.lenses.toSet();
   late final draft = Decisions(caps.prompts);
-  late String industry = widget.w.demo ? 'Healthcare' : '',
-      persona = widget.w.demo ? 'Clinic managers' : '',
-      workflow = widget.w.demo ? 'Patient intake' : '',
-      model = caps.models.first;
+  String? _industry, _persona, _workflow;
+  String get industry =>
+      _industry ?? (widget.w.demo ? context.l10n.healthcare : '');
+  String get persona =>
+      _persona ?? (widget.w.demo ? context.l10n.managers : '');
+  String get workflow =>
+      _workflow ?? (widget.w.demo ? context.l10n.intake : '');
+  late String model = caps.models.first;
   Future<void> launch() async {
     if ([industry, persona, workflow].any((v) => v.trim().isEmpty) ||
         lenses.isEmpty) {
-      notice(context,
-          'Enter an industry, persona and workflow and select a lens.');
+      notice(context, context.l10n.requiredResearch);
       return;
     }
     await widget.w.research({
@@ -33,21 +38,27 @@ class _DiscoverState extends State<Discover> {
       ...draft.data
     });
     if (!mounted) return;
-    notice(context, 'Research complete. Review Opportunities.');
+    notice(context, context.l10n.researchComplete);
   }
 
   @override
   Widget build(BuildContext context) => PageBody([
-        const Heading('New research run'),
+        Heading(context.l10n.newRun),
         Panel([
-          input('Industry', (v) => industry = v, initial: industry),
-          input('Persona', (v) => persona = v, initial: persona),
-          input('Workflow or problem', (v) => workflow = v, initial: workflow),
-          const Heading('Research lenses'),
+          input(context.l10n.industry, (v) => _industry = v,
+              initial: industry,
+              key: ValueKey('industry-${context.l10n.localeName}')),
+          input(context.l10n.persona, (v) => _persona = v,
+              initial: persona,
+              key: ValueKey('persona-${context.l10n.localeName}')),
+          input(context.l10n.workflow, (v) => _workflow = v,
+              initial: workflow,
+              key: ValueKey('workflow-${context.l10n.localeName}')),
+          Heading(context.l10n.lenses),
           Wrap(spacing: 6, children: [
             for (final lens in caps.lenses)
               FilterChip(
-                  label: Text(lens.replaceAll('_', ' ')),
+                  label: Text(context.l10n.option(lens.replaceAll('_', ' '))),
                   selected: lenses.contains(lens),
                   onSelected: (v) => setState(() {
                         if (v) {
@@ -59,11 +70,12 @@ class _DiscoverState extends State<Discover> {
           ]),
           const SizedBox(height: 14),
           DropdownButtonFormField<String>(
-              decoration: const InputDecoration(labelText: 'Blasto Core model'),
+              decoration: InputDecoration(labelText: context.l10n.model),
               initialValue: model,
               items: [
                 for (final m in caps.models)
-                  DropdownMenuItem(value: m, child: Text(m))
+                  DropdownMenuItem(
+                      value: m, child: Text(context.l10n.option(m)))
               ],
               onChanged: (v) {
                 if (v != null) {
@@ -72,34 +84,39 @@ class _DiscoverState extends State<Discover> {
               }),
           ExpansionTile(
               tilePadding: EdgeInsets.zero,
-              title: const Text('Clarifying prompts'),
+              title: Text(context.l10n.prompts),
               children: [
                 for (final f in caps.prompts)
                   DecisionEditor(f, draft, () => setState(() {}))
               ]),
-          ActionButton('Run research', launch)
+          ActionButton(context.l10n.research, launch)
         ]),
-        const Heading('Recent research runs'),
-        if (widget.w.runs.isEmpty)
-          const Text('Your research history will appear here.'),
+        Heading(context.l10n.recent),
+        if (widget.w.runs.isEmpty) Text(context.l10n.history),
         for (final run in widget.w.runs)
           Card(
               key: ValueKey(run.id),
               child: ExpansionTile(
                   title: Text(run.query),
-                  subtitle: Text(
-                      '${run.industry} · ${run.opportunityCount} opportunities · ${run.status}'),
+                  subtitle: Text(context.l10n.runSummary(
+                      run.industry,
+                      run.opportunityCount.toString(),
+                      context.l10n.option(run.status))),
                   children: [
-                    Text('${run.persona} · ${run.model}'),
+                    if (run.createdAt != null)
+                      Text(formatDateTime(
+                          run.createdAt!.toLocal(), context.l10n.localeName,
+                          join: context.l10n.atTime)),
+                    Text('${run.persona} · ${context.l10n.option(run.model)}'),
                     for (final o
                         in widget.w.items.where((o) => o.runId == run.id))
                       ListTile(
                           title: Text(o.title),
                           trailing: Text(o.scores.formatted)),
-                    ActionButton('Stress-test run', () async {
+                    ActionButton(context.l10n.stressRun, () async {
                       await widget.w.stressRun(run.id);
                       if (!context.mounted) return;
-                      notice(context, 'Stress tests ready in Opportunities.');
+                      notice(context, context.l10n.stressReady);
                     })
                   ]))
       ]);
