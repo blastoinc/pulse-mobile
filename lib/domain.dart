@@ -134,11 +134,11 @@ class WorksheetField {
 class WorksheetSection extends WorksheetField {
   final List<String> selected;
   final String notes;
-  WorksheetSection.fromJson(Json j,
+  WorksheetSection.fromJson(super.j,
       [Json selections = const {}, Json comments = const {}])
       : selected = strings(selections[j['id']]),
         notes = str(comments[j['id']] ?? j['custom_notes']),
-        super.fromJson(j);
+        super.fromJson();
   bool get complete => selected.isNotEmpty || notes.trim().isNotEmpty;
 }
 
