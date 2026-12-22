@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'labels.dart';
 import 'domain.dart';
 import 'workspace.dart';
 
@@ -26,14 +27,16 @@ class DecisionEditor extends StatelessWidget {
     final selected = draft.selections[f.id]!;
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       const SizedBox(height: 12),
-      Text(f.label, style: Theme.of(context).textTheme.titleMedium),
-      Text('Recommended · ${f.defaults.join(", ")}'),
+      Text(context.l10n.option(f.label),
+          style: Theme.of(context).textTheme.titleMedium),
+      Text(context.l10n
+          .recommended(f.defaults.map(context.l10n.option).join(', '))),
       const SizedBox(height: 8),
       if (f.multiple)
         for (final choice in f.options)
           CheckboxListTile(
               contentPadding: EdgeInsets.zero,
-              title: Text(choice),
+              title: Text(context.l10n.option(choice)),
               value: selected.contains(choice),
               onChanged: (v) {
                 if (v == true) {
@@ -49,7 +52,8 @@ class DecisionEditor extends StatelessWidget {
             initialValue: selected.firstOrNull,
             items: [
               for (final choice in f.options)
-                DropdownMenuItem(value: choice, child: Text(choice))
+                DropdownMenuItem(
+                    value: choice, child: Text(context.l10n.option(choice)))
             ],
             onChanged: (v) {
               if (v != null) {
@@ -57,7 +61,7 @@ class DecisionEditor extends StatelessWidget {
                 changed();
               }
             }),
-      input('Custom notes', (v) {
+      input(context.l10n.notes, (v) {
         draft.notes[f.id] = v;
         changed();
       }, initial: draft.notes[f.id]!, lines: 2)
@@ -70,13 +74,12 @@ class Worksheets extends StatelessWidget {
   const Worksheets(this.w, {super.key});
   @override
   Widget build(BuildContext context) => PageBody([
-        const Heading('Planning Worksheets'),
-        if (w.sheets.isEmpty)
-          const Text('Open an opportunity to create a worksheet.'),
+        Heading(context.l10n.planning),
+        if (w.sheets.isEmpty) Text(context.l10n.openOpportunity),
         for (final sheet in w.sheets)
           Card(
               child: ListTile(
-                  title: Text(w.title(sheet)),
+                  title: Text(w.title(sheet, context.l10n)),
                   subtitle:
                       LinearProgressIndicator(value: sheet.completionPct / 100),
                   trailing: Text('${sheet.completionPct}%'),
@@ -103,33 +106,35 @@ class _PlanState extends State<_Plan> {
     await widget.w.apply(sheet.id, draft.data);
     if (!mounted) return;
     setState(() => sheet = widget.w.sheets.firstWhere((s) => s.id == sheet.id));
-    notice(context, 'Decisions applied');
+    notice(context, context.l10n.applied);
   }
 
   Future<void> export() async {
-    final markdown = await widget.w.client?.exportWorksheet(sheet.id) ??
-        sheet.markdownExport;
+    final client = widget.w.client;
+    final markdown = client == null
+        ? sheet.markdown(context.l10n, widget.w.title(sheet, context.l10n))
+        : await client.exportWorksheet(sheet.id);
     if (!mounted) return;
     await showDialog<void>(
         context: context,
         builder: (context) => AlertDialog(
-                title: const Text('Markdown preview'),
+                title: Text(context.l10n.preview),
                 scrollable: true,
                 content: SelectableText(markdown),
                 actions: [
                   TextButton(
                       onPressed: () => Navigator.pop(context),
-                      child: const Text('Close'))
+                      child: Text(context.l10n.close))
                 ]));
   }
 
   @override
   Widget build(BuildContext context) => Scaffold(
-      appBar: AppBar(title: const Text('Planning Worksheet')),
+      appBar: AppBar(title: Text(context.l10n.worksheet)),
       body: SafeArea(
           child: PageBody([
-        Heading(widget.w.title(sheet)),
-        Text('${sheet.completionPct}% complete · saved decisions'),
+        Heading(widget.w.title(sheet, context.l10n)),
+        Text(context.l10n.progress(sheet.completionPct.toString())),
         LinearProgressIndicator(value: sheet.completionPct / 100),
         SingleChildScrollView(
             scrollDirection: Axis.horizontal,
@@ -139,7 +144,8 @@ class _PlanState extends State<_Plan> {
                     padding: const EdgeInsets.only(right: 8, top: 12),
                     child: ChoiceChip(
                         selected: i == index,
-                        label: Text('${i + 1}  ${f.label}'),
+                        label:
+                            Text('${i + 1}  ${context.l10n.option(f.label)}'),
                         onSelected: (_) => setState(() => index = i)))
             ])),
         if (sheet.sections.isNotEmpty)
@@ -147,17 +153,17 @@ class _PlanState extends State<_Plan> {
             DecisionEditor(sheet.sections[index], draft, () => setState(() {}),
                 key: ValueKey(index))
           ]),
-        const Text('Apply all sections, including recommended choices.'),
-        ActionButton('Apply Decisions', apply),
+        Text(context.l10n.applyAll),
+        ActionButton(context.l10n.apply, apply),
         OutlinedButton(
-            onPressed: exportSafe, child: const Text('Export Markdown')),
+            onPressed: exportSafe, child: Text(context.l10n.exportMarkdown)),
       ])));
   Future<void> exportSafe() async {
     try {
       await export();
     } catch (e) {
       if (mounted) {
-        notice(context, e.toString());
+        showFailure(context, e);
       }
     }
   }

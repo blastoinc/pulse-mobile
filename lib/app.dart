@@ -1,5 +1,11 @@
 import 'package:flutter/material.dart';
+<<<<<<< HEAD
 import 'car_voice.dart';
+=======
+import 'labels.dart';
+import 'locale_controller.dart';
+import 'l10n/app_localizations.dart';
+>>>>>>> origin/main
 import 'discover.dart';
 import 'opportunities.dart';
 import 'server.dart';
@@ -45,28 +51,45 @@ class _PulseAppState extends State<PulseApp> {
   late ThemeMode mode =
       ThemeMode.values.where((m) => m.name == widget.store.theme).firstOrNull ??
           ThemeMode.system;
+  late final languages = LocaleController(widget.store)..addListener(rebuild);
+  void rebuild() {
+    workspace?.localize(lookupAppLocalizations(languages.locale));
+    setState(() {});
+  }
+
   Workspace? workspace;
   CarVoiceController? voice;
   int index = 0;
   void enter(Workspace w) {
+<<<<<<< HEAD
     setState(() {
       workspace = w;
       voice = CarVoiceController(w, widget.store.prefs);
       index = 0;
     });
+=======
+    workspace = w;
+    index = 0;
+    languages.attach(w.client);
+>>>>>>> origin/main
   }
 
   void exit() {
     voice?.dispose();
     voice = null;
     final old = workspace;
-    setState(() => workspace = null);
+    workspace = null;
+    languages.attach(null);
     old?.dispose();
   }
 
   @override
   void dispose() {
+<<<<<<< HEAD
     voice?.dispose();
+=======
+    languages.dispose();
+>>>>>>> origin/main
     workspace?.dispose();
     super.dispose();
   }
@@ -75,8 +98,11 @@ class _PulseAppState extends State<PulseApp> {
   Widget build(BuildContext context) {
     final w = workspace;
     return MaterialApp(
+        locale: languages.locale,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
         debugShowCheckedModeBanner: false,
-        title: 'Blasto Pulse',
+        onGenerateTitle: (context) => context.l10n.appTitle,
         theme: pulseTheme(false),
         darkTheme: pulseTheme(true),
         themeMode: mode,
@@ -86,22 +112,22 @@ class _PulseAppState extends State<PulseApp> {
                 listenable: w,
                 builder: (context, child) => Scaffold(
                     appBar: AppBar(
-                        title: const Text('Blasto Pulse'),
+                        title: Text(context.l10n.appTitle),
                         leading: const Icon(Icons.monitor_heart_outlined),
                         actions: [
                           if (w.demo)
-                            const Padding(
-                                padding: EdgeInsets.only(right: 16),
-                                child: Text('Demo Mode'))
+                            Padding(
+                                padding: const EdgeInsets.only(right: 16),
+                                child: Text(context.l10n.demoMode))
                           else
                             IconButton(
-                                tooltip: 'Refresh',
+                                tooltip: context.l10n.refresh,
                                 onPressed: () async {
                                   try {
                                     await w.refresh();
                                   } catch (e) {
                                     if (context.mounted) {
-                                      notice(context, e.toString());
+                                      showFailure(context, e);
                                     }
                                   }
                                 },
@@ -112,7 +138,11 @@ class _PulseAppState extends State<PulseApp> {
                       Discover(w),
                       Opportunities(w),
                       Worksheets(w),
+<<<<<<< HEAD
                       Settings(w, voice!, mode, (value) {
+=======
+                      Settings(w, languages, mode, (value) {
+>>>>>>> origin/main
                         setState(() => mode = value);
                         widget.store.saveTheme(value.name);
                       }, exit)
@@ -123,18 +153,19 @@ class _PulseAppState extends State<PulseApp> {
                           FocusManager.instance.primaryFocus?.unfocus();
                           setState(() => index = i);
                         },
-                        destinations: const [
+                        destinations: [
                           NavigationDestination(
-                              icon: Icon(Icons.explore_outlined),
-                              label: 'Discover'),
+                              icon: const Icon(Icons.explore_outlined),
+                              label: context.l10n.discover),
                           NavigationDestination(
-                              icon: Icon(Icons.insights),
-                              label: 'Opportunities'),
+                              icon: const Icon(Icons.insights),
+                              label: context.l10n.opportunities),
                           NavigationDestination(
-                              icon: Icon(Icons.assignment_outlined),
-                              label: 'Worksheets'),
+                              icon: const Icon(Icons.assignment_outlined),
+                              label: context.l10n.worksheets),
                           NavigationDestination(
-                              icon: Icon(Icons.tune), label: 'Settings')
+                              icon: const Icon(Icons.tune),
+                              label: context.l10n.settings)
                         ]))));
   }
 }
@@ -151,13 +182,13 @@ class _AccessState extends State<_Access> {
   late String url = widget.store.url;
   String email = '', password = '', token = '', mode = 'Sign in';
   Future<void> connect() async {
-    final api = PulseClient(url);
+    final api = PulseClient(url, language: context.l10n.localeName);
     try {
       if (mode == 'Forgot Password') {
         await api.forgotPassword(email.trim());
         api.close();
         if (!mounted) return;
-        notice(context, 'Check your email for a reset token.');
+        notice(context, context.l10n.checkEmail);
         setState(() => mode = 'Reset password');
         return;
       }
@@ -166,7 +197,7 @@ class _AccessState extends State<_Access> {
         api.close();
         if (!mounted) return;
         setState(() => mode = 'Sign in');
-        notice(context, 'Password updated. Sign in to continue.');
+        notice(context, context.l10n.passwordUpdated);
         return;
       }
       await api.login(email.trim(), password,
@@ -192,43 +223,45 @@ class _AccessState extends State<_Access> {
         const SizedBox(height: 28),
         Icon(Icons.monitor_heart_outlined,
             size: 52, color: Theme.of(context).colorScheme.primary),
-        Text('Blasto Pulse',
+        Text(context.l10n.appTitle,
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.headlineMedium),
-        const Text('Discover real-world problems with Blasto Core.',
-            textAlign: TextAlign.center),
+        Text(context.l10n.tagline, textAlign: TextAlign.center),
         const SizedBox(height: 16),
         Panel([
-          input('Server URL', (v) => url = v, initial: url),
+          input(context.l10n.serverUrl, (v) => url = v, initial: url),
           Wrap(spacing: 6, children: [
             for (final m in ['Sign in', 'Initial Setup', 'Register'])
               ChoiceChip(
-                  label: Text(m),
+                  label: Text(context.l10n.option(m)),
                   selected: mode == m,
                   onSelected: (_) => setState(() => mode = m))
           ]),
-          input('Email', (v) => email = v, initial: email),
+          input(context.l10n.email, (v) => email = v, initial: email),
           if (mode == 'Reset password')
-            input('Reset token', (v) => token = v,
+            input(context.l10n.resetToken, (v) => token = v,
                 key: const ValueKey('token')),
           if (mode != 'Forgot Password')
-            input('Password', (v) => password = v,
+            input(context.l10n.password, (v) => password = v,
                 secret: true,
                 initial: password,
                 key: const ValueKey('password')),
           ActionButton(
-              mode == 'Forgot Password' ? 'Request reset' : mode, connect),
+              mode == 'Forgot Password'
+                  ? context.l10n.requestReset
+                  : context.l10n.option(mode),
+              connect),
           TextButton(
               onPressed: () => setState(() => mode = 'Forgot Password'),
-              child: const Text('Forgot Password')),
+              child: Text(context.l10n.forgot)),
           if (mode == 'Forgot Password')
             TextButton(
                 onPressed: () => setState(() => mode = 'Reset password'),
-                child: const Text('I have a reset token')),
+                child: Text(context.l10n.haveToken)),
         ]),
         OutlinedButton.icon(
             icon: const Icon(Icons.offline_bolt_outlined),
-            label: const Text('Demo Mode'),
+            label: Text(context.l10n.demoMode),
             onPressed: () async {
               final w = Workspace(null);
               await w.load();

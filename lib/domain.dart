@@ -1,3 +1,18 @@
+import 'l10n/app_localizations.dart';
+import 'l10n/app_localizations_en.dart';
+import 'labels.dart';
+
+class DisplayError implements Exception {
+  final String message;
+  const DisplayError(this.message);
+  @override
+  String toString() => message;
+}
+
+class DisplayFormatError extends FormatException {
+  const DisplayFormatError(super.message);
+}
+
 typedef Json = Map<String, Object?>;
 
 Json object(Object? v) => v is Json ? v : const {};
@@ -149,7 +164,7 @@ class PlanningWorksheet {
   PlanningWorksheet.fromJson(Json j)
       : id = str(j['id']),
         opportunityId = str(j['opportunity_id']),
-        title = str(j['title'], 'Planning Worksheet'),
+        title = str(j['title']),
         sections = [
           for (final s in rows(j['sections']))
             WorksheetSection.fromJson(
@@ -162,11 +177,19 @@ class PlanningWorksheet {
       : (100 * sections.where((s) => s.complete).length / sections.length)
           .round();
   String get markdownExport {
-    final content = sections
-        .map((s) =>
-            '### ${s.label}\n${s.selected.isEmpty ? "Suggested: ${s.defaults.join(", ")}" : s.selected.join(", ")}\n${s.notes}')
-        .join('\n\n');
-    return '# $title\n\n## Planning worksheet ($completionPct%)\n\n$content';
+    final text = AppLocalizationsEn();
+    return markdown(text, title.isEmpty ? text.worksheet : title);
+  }
+
+  String markdown(AppLocalizations text, String heading) {
+    final content = sections.map((section) {
+      final suggested = section.selected.isEmpty;
+      final values = suggested ? section.defaults : section.selected;
+      final choices = values.map(text.option).join(', ');
+      return '### ${text.option(section.label)}\n'
+          '${suggested ? text.suggested(choices) : choices}\n${section.notes}';
+    }).join('\n\n');
+    return '# $heading\n\n## ${text.planHeader} ($completionPct%)\n\n$content';
   }
 }
 
@@ -285,7 +308,9 @@ const demoPatterns = [
     61
   ),
 ];
-Json demoOpportunity(int index, Json run) {
+Json demoOpportunity(int index, Json run, AppLocalizations text) {
+  final workflow = str(run['workflow']);
+  final persona = str(run['persona']);
   final p = demoPatterns[index];
   final answers = object(run['selections']);
   final buyer = strings(answers['buyer']).firstOrNull ?? 'Team lead';
@@ -293,22 +318,24 @@ Json demoOpportunity(int index, Json run) {
   return {
     'id': '${run["id"]}-$index',
     'run_id': run['id'],
-    'title':
-        run['selections'] == null ? p.$1 : '${p.$1} for ${run["workflow"]}',
-    'problem': '${p.$2} during ${run["workflow"]}.',
+    'title': run['selections'] == null
+        ? text.option(p.$1)
+        : text.forWorkflow(text.option(p.$1), workflow),
+    'problem': text.during(text.option(p.$2), workflow),
     'target_customer': run['persona'],
     'industry': run['industry'],
     'tags': [demoLenses[index]],
     'evidence': [
-      'Interview five ${run["persona"]} about their last incident.',
-      if (signals.isNotEmpty) 'Ask $buyer for ${signals.join(", ")}.',
+      text.interview(persona),
+      if (signals.isNotEmpty)
+        text.ask(text.option(buyer), signals.map(text.option).join(', ')),
       ...object(run['notes'])
           .values
           .whereType<String>()
           .where((v) => v.trim().isNotEmpty),
     ],
     'mvp_scope': [p.$3, 'Assign an owner', 'Track time saved'],
-    'architecture': 'Isolated SQLite storage with a review queue',
+    'architecture': text.architecture,
     'score': {
       'pain_severity': p.$4,
       'frequency': p.$5,
@@ -319,18 +346,15 @@ Json demoOpportunity(int index, Json run) {
   };
 }
 
-Json demoStress(Json o) => {
-      'failure_modes': [
-        'The workaround may cost less than ${o["title"]}.',
-        'False alerts could add work.'
-      ],
-      'distribution_hurdles': ['Secure permission to review real cases.'],
-      'why_unsolved': 'Exception rules differ between teams and change often.',
+Json demoStress(Json o, AppLocalizations text) => {
+      'failure_modes': [text.workaround(str(o['title'])), text.alerts],
+      'distribution_hurdles': [text.permission],
+      'why_unsolved': text.rules,
       'validation_experiments': [
-        'Shadow five ${o["target_customer"]}.',
-        'Run a manual pilot on ten cases and measure time saved.'
+        text.shadow(str(o['target_customer'])),
+        text.manual
       ],
-      'verdict': 'Proceed only with two paid pilots.'
+      'verdict': text.verdict
     };
 Json demoWorksheet(Json o, String id) => {
       'id': id,
