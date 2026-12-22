@@ -1,0 +1,239 @@
+{
+  "schema_version": "5",
+  "contract": "Blasto v5",
+  "service": "blasto-pulse-mobile",
+  "name": "Blasto Pulse Mobile",
+  "owner": "Blasto Inc",
+  "repository": "blastoinc/pulse-mobile",
+  "origin": "https://pulse.blasto.dev",
+  "api_version": "1",
+  "runtime": "Flutter 3.47.9",
+  "platforms": {
+    "android": "dev.blasto.pulse_mobile",
+    "ios": "dev.blasto.pulseMobile"
+  },
+  "authentication": [
+    "bearer"
+  ],
+  "parity": {
+    "repository": "blastoinc/pulse",
+    "target": "all JSON endpoints and worksheet export",
+    "api_version": "1"
+  },
+  "dependencies": [
+    {
+      "service": "blasto-pulse",
+      "origin": "https://pulse.blasto.dev",
+      "fallback": "Demo Mode"
+    }
+  ],
+  "capabilities": [
+    "workspace_isolation",
+    "project_sharing",
+    "password_reset",
+    "pain_mining",
+    "willingness_to_pay",
+    "incumbent_weakness",
+    "workflow_bottlenecks",
+    "regulatory_shifts",
+    "offline_research",
+    "pulse_score",
+    "stress_test",
+    "clarifying_prompts",
+    "planning_worksheets",
+    "markdown_export",
+    "vibe_handoff",
+    "email_notifications",
+    "licensing",
+    "demo_mode",
+    "theme_selection"
+  ],
+  "endpoints": [
+    {
+      "method": "GET",
+      "path": "/api/health",
+      "authenticated": false,
+      "produces": "application/json"
+    },
+    {
+      "method": "GET",
+      "path": "/api/capabilities",
+      "authenticated": false,
+      "produces": "application/json"
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/setup",
+      "authenticated": false,
+      "produces": "application/json"
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/register",
+      "authenticated": false,
+      "produces": "application/json"
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/login",
+      "authenticated": false,
+      "produces": "application/json"
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/forgot-password",
+      "authenticated": false,
+      "produces": "application/json"
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/reset-password",
+      "authenticated": false,
+      "produces": "application/json"
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/logout",
+      "authenticated": false,
+      "produces": "application/json"
+    },
+    {
+      "method": "GET",
+      "path": "/api/auth/me",
+      "authenticated": true,
+      "produces": "application/json"
+    },
+    {
+      "method": "GET",
+      "path": "/api/setup/walkthrough",
+      "authenticated": true,
+      "produces": "application/json"
+    },
+    {
+      "method": "GET",
+      "path": "/api/research/runs",
+      "authenticated": true,
+      "produces": "application/json"
+    },
+    {
+      "method": "POST",
+      "path": "/api/research/runs",
+      "authenticated": true,
+      "produces": "application/json"
+    },
+    {
+      "method": "GET",
+      "path": "/api/research/runs/:id",
+      "authenticated": true,
+      "produces": "application/json"
+    },
+    {
+      "method": "POST",
+      "path": "/api/research/runs/:id/stress-test",
+      "authenticated": true,
+      "produces": "application/json"
+    },
+    {
+      "method": "GET",
+      "path": "/api/opportunities",
+      "authenticated": true,
+      "produces": "application/json"
+    },
+    {
+      "method": "POST",
+      "path": "/api/opportunities",
+      "authenticated": true,
+      "produces": "application/json"
+    },
+    {
+      "method": "GET",
+      "path": "/api/opportunities/:id",
+      "authenticated": true,
+      "produces": "application/json"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/opportunities/:id",
+      "authenticated": true,
+      "produces": "application/json"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/opportunities/:id",
+      "authenticated": true,
+      "produces": "application/json"
+    },
+    {
+      "method": "POST",
+      "path": "/api/opportunities/:id/stress-test",
+      "authenticated": true,
+      "produces": "application/json"
+    },
+    {
+      "method": "POST",
+      "path": "/api/opportunities/:id/send-to-vibe",
+      "authenticated": true,
+      "produces": "application/json"
+    },
+    {
+      "method": "GET",
+      "path": "/api/worksheets",
+      "authenticated": true,
+      "produces": "application/json"
+    },
+    {
+      "method": "POST",
+      "path": "/api/worksheets",
+      "authenticated": true,
+      "produces": "application/json"
+    },
+    {
+      "method": "GET",
+      "path": "/api/worksheets/:id",
+      "authenticated": true,
+      "produces": "application/json"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/worksheets/:id",
+      "authenticated": true,
+      "produces": "application/json"
+    },
+    {
+      "method": "GET",
+      "path": "/api/worksheets/:id/export",
+      "authenticated": true,
+      "produces": "text/markdown"
+    },
+    {
+      "method": "GET",
+      "path": "/api/projects/:id/shares",
+      "authenticated": true,
+      "produces": "application/json"
+    },
+    {
+      "method": "POST",
+      "path": "/api/projects/:id/shares",
+      "authenticated": true,
+      "produces": "application/json"
+    },
+    {
+      "method": "GET",
+      "path": "/api/license/status",
+      "authenticated": true,
+      "produces": "application/json"
+    },
+    {
+      "method": "GET",
+      "path": "/api/settings",
+      "authenticated": true,
+      "produces": "application/json"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/settings",
+      "authenticated": true,
+      "produces": "application/json"
+    }
+  ]
+}

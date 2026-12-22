@@ -1,0 +1,75 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:pulse_mobile/app.dart';
+import 'package:pulse_mobile/server.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+Future<void> tapLabel(WidgetTester tester, String label) async {
+  final target = find.text(label).first;
+  await Scrollable.ensureVisible(tester.element(target), alignment: 0.5);
+  await tester.pumpAndSettle();
+  await tester.tap(target);
+  await tester.pumpAndSettle();
+}
+
+Future<void> start(WidgetTester tester) async {
+  SharedPreferences.setMockInitialValues({});
+  final prefs = await SharedPreferences.getInstance();
+  await tester.pumpWidget(PulseApp(store: ServerStore(prefs)));
+  await tester.pumpAndSettle();
+  expect(find.text('Server URL'), findsOneWidget);
+  expect(find.text('Initial Setup'), findsOneWidget);
+  expect(find.text('Forgot Password'), findsOneWidget);
+  await tapLabel(tester, 'Demo Mode');
+  expect(find.text('New research run'), findsOneWidget);
+}
+
+void main() {
+  testWidgets('Demo spans all four tabs and launches a research run',
+      (tester) async {
+    await start(tester);
+    await tapLabel(tester, 'Run research');
+    expect(find.text('Patient intake'), findsWidgets);
+    expect(find.textContaining('Healthcare · 5 opportunities'), findsOneWidget);
+    await tapLabel(tester, 'Opportunities');
+    expect(find.text('Ranked opportunities'), findsOneWidget);
+    await tapLabel(tester, 'Worksheets');
+    expect(find.text('Planning Worksheets'), findsOneWidget);
+    await tapLabel(tester, 'Settings');
+    expect(find.text('Setup walkthrough'), findsOneWidget);
+    await tapLabel(tester, 'Dark');
+    expect(Theme.of(tester.element(find.text('Dark'))).brightness,
+        Brightness.dark);
+    await tapLabel(tester, 'Discover');
+    expect(find.text('Recent research runs'), findsOneWidget);
+  });
+  testWidgets('Review a score, challenge assumptions and preview the handoff',
+      (tester) async {
+    await start(tester);
+    await tapLabel(tester, 'Opportunities');
+    await tapLabel(tester, 'Recovery queue');
+    expect(find.text("Devil's Advocate"), findsOneWidget);
+    expect(find.text('Failure modes'), findsOneWidget);
+    await tapLabel(tester, 'Run stress test');
+    await tapLabel(tester, 'Send to Blasto Vibe');
+    expect(find.text('Demo brief · nothing sent'), findsOneWidget);
+  });
+  testWidgets('Confirm worksheet recommendations and preview Markdown',
+      (tester) async {
+    await start(tester);
+    await tapLabel(tester, 'Worksheets');
+    await tapLabel(tester, 'Recovery queue');
+    expect(find.text('25% complete · saved decisions'), findsOneWidget);
+    await tapLabel(tester, '2  What evidence can you collect?');
+    await tapLabel(tester, 'Time logs');
+    await tapLabel(tester, 'Apply Decisions');
+    expect(find.text('100% complete · saved decisions'), findsOneWidget);
+    await tapLabel(tester, 'Export Markdown');
+    expect(find.text('Markdown preview'), findsOneWidget);
+    expect(
+        find.byWidgetPredicate((widget) =>
+            widget is SelectableText &&
+            (widget.data ?? '').contains('Interviews, Time logs')),
+        findsOneWidget);
+  });
+}
