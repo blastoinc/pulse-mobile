@@ -138,7 +138,7 @@ void main() {
       await tester.pumpAndSettle();
       await tap(l.helpWorksheetsTitle);
       expect(find.text(l.helpWorksheetsMobile), findsOneWidget);
-      await tester.pageBack();
+      await tester.tap(find.byType(BackButton));
       await tester.pumpAndSettle();
       await tap(l.helpAssistant);
       await tester.enterText(find.byType(TextField).last, 'Markdown');
@@ -149,7 +149,7 @@ void main() {
       expect(find.byType(HelpArticleScreen), findsOneWidget);
       expect(find.text(l.helpWorksheetsBody), findsOneWidget);
       for (var i = 0; i < 2; i++) {
-        await tester.pageBack();
+        await tester.tap(find.byType(BackButton));
         await tester.pumpAndSettle();
       }
       await tap(l.helpTitle);
