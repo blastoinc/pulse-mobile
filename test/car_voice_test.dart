@@ -83,6 +83,7 @@ void main() {
     }
     await v.setLanguage('es');
     final data = await inbound('androidAuto') as Map;
+    expect(data['items'][0]['label'], 'Diga un comando');
     expect(data['items'][1]['label'], 'Investigar mercado sobre…');
     expect(await inbound('carPlay', 'Leer mejores oportunidades de Pulse Score'),
         contains('Mejores'));
@@ -129,7 +130,7 @@ void main() {
     expect(await v.run('Leer riesgos de abogado del diablo para Recovery queue'),
         contains('podría'));
     transcript = null;
-    expect(await v.run('listen'), contains('micrófono'));
+    expect(await v.run('listen'), startsWith('Revise el acceso al micrófono'));
     expect(v.state, CarVoiceState.error);
   });
 

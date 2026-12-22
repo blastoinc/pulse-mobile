@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pulse_mobile/car_voice.dart';
 import 'package:pulse_mobile/date_format.dart';
 import 'package:pulse_mobile/l10n/app_localizations.dart';
 import 'package:pulse_mobile/language.dart';
@@ -23,6 +24,41 @@ Iterable<File> get sources => Directory('lib')
     .listSync(recursive: true)
     .whereType<File>()
     .where((f) => f.path.endsWith('.dart') && !f.path.contains('/l10n/'));
+
+// Unicode boundaries include accented letters. Some commands also occur in
+// descriptions ("Blasto Core usa ...") or as nouns ("prueba gratuita").
+final _informal = RegExp(
+    r'(?<![\p{L}\p{N}_])(?:tú|tu|tus|ti|contigo|tuy[oa]s?|te|puedes|quieres|'
+    r'tienes|decides|necesitas|debes|sabes|haces|eliges|cambias|cambiáis|'
+    r'digas|puedas|quieras|tengas|hagas|necesites|pegues|olvidaste|inicias|'
+    r'desconectarte|inténtalo|pruébalo|expórtalo|úsalo|haz|obtén|pon)'
+    r'(?![\p{L}\p{N}_])',
+    caseSensitive: false,
+    unicode: true);
+
+final _command = RegExp(
+    r'(?:^|[.!?…:·,¡«“"\n]|\s[yeo])\s*(?:empieza|comienza|crea|elige|'
+    r'configura|contacta|instala|abre|selecciona|escribe|revisa|guarda|'
+    r'pulsa|usa|vuelve|lee|descubre|conoce|conecta|activa|cambia|añade|'
+    r'agrega|envía|ejecuta|conserva|toma|observa|espera|termina|ahorra|'
+    r'inicia|indica|completa|exporta|aplica|introduce|entrevista|pide|'
+    r'mide|continúa|pregunta|omite|vincula|copia|actualiza|solicita|'
+    r'realiza|comparte|marca|compara|interpreta|filtra|busca|convierte|'
+    r'delimita|recupera|diagnostica|comprueba|di|deja|reconoce|escucha|'
+    r'(?:prueba|descarga|consulta)(?=\s+(?:el|la|los|las|un|una|otro|otra|'
+    r'este|esta|su|con|leer|ahora|Blasto)(?![\p{L}\p{N}_])))\s+\S',
+    caseSensitive: false,
+    unicode: true);
+
+String? _spanishViolation(String message) {
+  final copy = message.trim();
+  if (copy.contains('—') && !RegExp(r'^(?:\{\w+\}\s*·\s*)?—$').hasMatch(copy)) {
+    return '—';
+  }
+  // Ignore argument names, keeping the text inside nested voice replies.
+  final text = copy.replaceAll(RegExp(r'\$?\{\{?\w+\}?\}|\$\w+'), '{}');
+  return _informal.firstMatch(text)?[0] ?? _command.firstMatch(text)?[0];
+}
 
 void main() {
   setUpAll(initializeDates);
@@ -46,6 +82,77 @@ void main() {
       }
     }
     expect(placeholders('{{a}} {b} {a}'), ['a', 'a', 'b']);
+  });
+
+  test('Spanish copy uses formal usted across Help, mobile and car surfaces', () {
+    void check(String source, String message) {
+      expect(_spanishViolation(message), isNull, reason: '$source: $message');
+    }
+
+    void checkMatches(File file, RegExp pattern) {
+      final matches = pattern.allMatches(file.readAsStringSync());
+      expect(matches, isNotEmpty, reason: file.path);
+      for (final match in matches) {
+        check(file.path, match[1]!);
+      }
+    }
+
+    // Includes the six frozen guides, mobile steps and local Help responses.
+    catalog('es').forEach((key, value) {
+      if (!key.startsWith('@')) check(key, value as String);
+    });
+
+    for (final entry in CarVoiceController.prompts.entries) {
+      check(entry.key, entry.value.$2);
+    }
+    // The Spanish argument to local(), the demo-only reply and language label.
+    final voice = File('lib/car_voice.dart');
+    checkMatches(voice, RegExp(r"\blocal\(\s*'[^']*'\s*,\s*'([^']*)'"));
+    checkMatches(voice, RegExp(r"language == 'es'\)\s*\{\s*return '([^']*)'"));
+    checkMatches(voice, RegExp(r"value: 'es',\s*label: Text\('([^']*)'"));
+
+    final ios = Directory('ios/Runner/es.lproj').listSync().whereType<File>();
+    for (final file in ios) {
+      if (file.path.endsWith('.strings')) {
+        checkMatches(file, RegExp(r'=\s*"((?:\\.|[^"\\])*)"\s*;'));
+      }
+    }
+    final android = Directory('android/app/src/main')
+        .listSync(recursive: true)
+        .whereType<File>()
+        .singleWhere((f) => f.path.endsWith('/BlastoCarAppService.kt'));
+    checkMatches(android, RegExp(r'if\s*\(spanish\)\s*"([^"]*)"'));
+
+    // Only the Spanish column and the Spanish Siri examples in the setup guide.
+    final guide = File('docs/CAR_VOICE.md');
+    checkMatches(guide, RegExp(r'^\| [^|\n]+ \| ([^|\n]+) \|', multiLine: true));
+    checkMatches(guide, RegExp(r'Repeat with ([^.]+)\.'));
+  });
+
+  test('Spanish style check distinguishes commands, nouns and placeholders', () {
+    for (final copy in [
+      '¿TÚ?',
+      '¿Puedes hacerlo?',
+      'Inténtalo.',
+      'Prueba otro término.',
+      'Descarga el archivo',
+      'Consulta la guía',
+      'Blasto \u2014 Inicio',
+    ]) {
+      expect(_spanishViolation(copy), isNotNull, reason: copy);
+    }
+    for (final copy in [
+      'Prueba activa',
+      'Descarga completada',
+      'La consulta',
+      'Haga una prueba con datos reales.',
+      'Blasto Core usa la cuenta',
+      '{tu}',
+      '—',
+      '{label} · —',
+    ]) {
+      expect(_spanishViolation(copy), isNull, reason: copy);
+    }
   });
 
   test('Widget references resolve in both catalogs', () {

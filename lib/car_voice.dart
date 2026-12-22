@@ -102,7 +102,7 @@ class CarVoiceController extends ChangeNotifier {
       };
 
   static const prompts = {
-    'listen': ('Speak a command', 'Di un comando'),
+    'listen': ('Speak a command', 'Diga un comando'),
     'research': ('Run market research on', 'Investigar mercado sobre'),
     'top': (
       'Read top Pulse Score opportunities',
@@ -159,7 +159,7 @@ class CarVoiceController extends ChangeNotifier {
 
   Future<String> run(String command,
       {String topic = '', bool siri = false}) async {
-    if (_closed || busy) return local('Please try later.', 'Inténtalo luego.');
+    if (_closed || busy) return local('Please try later.', 'Inténtelo más tarde.');
     reply = '';
     var failed = false;
     final dictating = command == 'listen';
@@ -172,7 +172,7 @@ class CarVoiceController extends ChangeNotifier {
         if (heard == null || heard.trim().isEmpty) {
           failed = true;
           reply = local('Check microphone and speech access on your phone.',
-              'Revisa el acceso al micrófono y al reconocimiento de voz.');
+              'Revise el acceso al micrófono y al reconocimiento de voz.');
         } else if (command == 'listen') {
           command = heard;
         } else {
@@ -188,7 +188,7 @@ class CarVoiceController extends ChangeNotifier {
       final cached = workspace.items.firstOrNull;
       reply = drivingReply(local(
           'Action unconfirmed. ${cached == null ? "Check your connection." : "Cached leader is ${cached.title}."}',
-          'Acción sin confirmar. ${cached == null ? "Revisa tu conexión." : "Primera oportunidad guardada, ${cached.title}."}'));
+          'Acción sin confirmar. ${cached == null ? "Revise su conexión." : "Primera oportunidad guardada, ${cached.title}."}'));
     }
     if (_closed) return '';
     if (autoRead && !siri) {
@@ -233,7 +233,7 @@ class CarVoiceController extends ChangeNotifier {
     }
     if (!{'top', 'risk', 'send'}.contains(id)) {
       return local('Try reading top Pulse Score opportunities.',
-          'Prueba leer mejores oportunidades de Pulse Score.');
+          'Pruebe el comando «Leer mejores oportunidades de Pulse Score».');
     }
     if (w.items.isEmpty) {
       return local('No opportunities yet.', 'Aún no hay oportunidades.');
@@ -317,7 +317,7 @@ class _CarVoiceModeScreenState extends State<CarVoiceModeScreen> {
               input(v.local('Topic or opportunity', 'Tema u oportunidad'),
                   (value) => topic = value),
               Text(v.local('Leave blank to dictate. Sending is immediate outside Demo Mode.',
-                  'Deja el campo vacío para dictar. Fuera de la demo el envío es inmediato.')),
+                  'Deje el campo vacío para dictar. Fuera de la demo el envío es inmediato.')),
               for (final id in CarVoiceController.prompts.keys)
                 ListTile(
                     leading: Icon(id == 'listen' ? Icons.mic : Icons.play_arrow),

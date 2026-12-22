@@ -335,6 +335,7 @@
     },
     "invariants": [
       "Localize all user-facing strings including Demo Mode. No hardcoded UI copy.",
+      "Use formal usted in all Spanish copy, including Help, voice prompts and native fallbacks. Reserve em dashes for empty values.",
       "Require 100% key and placeholder parity, no empty messages and resolution of every referenced key in both languages.",
       "Normalize BCP-47 primary subtags. Prefer the explicit device or account choice, then negotiate device locales or Accept-Language by descending q and original order, excluding q=0. Fall back to en.",
       "Use lib/date_format.dart and intl DateFormat for locale-aware English and Spanish dates and times. No hardcoded English-only dates, times, month names or raw ISO display.",
