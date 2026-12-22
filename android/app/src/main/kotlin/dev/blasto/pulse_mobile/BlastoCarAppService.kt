@@ -53,7 +53,7 @@ private class PulseScreen(context: CarContext) : Screen(context), DefaultLifecyc
         val data = bridge?.template
         val rows = ItemList.Builder()
         val spanish = (data?.get("language") ?: Locale.getDefault().language) == "es"
-        rows.setNoItemsMessage(if (spanish) "Abre Blasto Pulse en el teléfono" else "Open Blasto Pulse on your phone")
+        rows.setNoItemsMessage(if (spanish) "Abra Blasto Pulse en el teléfono" else "Open Blasto Pulse on your phone")
         (data?.get("items") as? List<*>)?.filterIsInstance<Map<*, *>>()?.take(5)?.forEach { item ->
             val id = item["id"] as? String ?: return@forEach
             val row = Row.Builder().setTitle(item["label"].toString())

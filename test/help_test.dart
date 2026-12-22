@@ -82,7 +82,7 @@ void main() {
       });
       return http.Response(jsonEncode({
         'api_version': '1',
-        'answer': 'Usa Markdown',
+        'answer': 'Use Markdown',
         'citations': [
           {'id': 'worksheets', 'title': 'Fichas', 'category': 'Planes'}
         ],
@@ -96,7 +96,7 @@ void main() {
       const HelpMessage('Hola', HelpAnswer('Hola', [])),
       HelpMessage('a' * 4001)
     ]);
-    expect(result.answer, 'Usa Markdown');
+    expect(result.answer, 'Use Markdown');
     expect(result.aiConfigured, isTrue);
     expect(result.provider, 'example');
     expect(result.model, 'sample');
