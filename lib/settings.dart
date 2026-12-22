@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'car_voice.dart';
 import 'labels.dart';
+import 'help.dart';
 import 'date_format.dart';
 import 'locale_controller.dart';
 import 'domain.dart';
@@ -64,6 +65,7 @@ class _SettingsState extends State<Settings> {
       'license': context.l10n.validLicense
     };
     return PageBody([
+      HelpEntry(w.client),
       ListenableBuilder(
           listenable: widget.voice,
           builder: (context, child) => ListTile(

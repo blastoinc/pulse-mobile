@@ -9,3 +9,7 @@ Keep Apple CarPlay, Siri AppIntents, Android Auto and Voice & Car Mode in parity
 ## Localization
 
 Every PR must localize all UI and demo copy through AppLocalizations in both lib/l10n/app_en.arb and app_es.arb. Keep 100% key and placeholder parity, nonempty messages and stable wire values. Use lib/date_format.dart with the active locale for every displayed date and time. Never hardcode English dates, times or raw ISO strings. Follow spec/i18n.json and pass the automated test/i18n_test.dart checks in CI.
+
+## Help & Docs
+
+Keep helpVersion, the six stable article IDs and both ARB snapshots aligned with blastoinc/pulse src/help.ts and its locale catalogs. Keep mobile instructions separate from web steps. Route authenticated Help through Pulse. Keep signed-out and Demo Mode help local and chat history in memory only. Update spec/service.json and test/help_test.dart with contract changes.

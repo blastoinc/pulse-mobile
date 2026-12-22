@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'car_voice.dart';
 import 'labels.dart';
+import 'help.dart';
 import 'locale_controller.dart';
 import 'l10n/app_localizations.dart';
 import 'discover.dart';
@@ -85,6 +86,8 @@ class _PulseAppState extends State<PulseApp> {
   Widget build(BuildContext context) {
     final w = workspace;
     return MaterialApp(
+        // Drop any open routes when the workspace session changes.
+        key: ObjectKey(w),
         locale: languages.locale,
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
@@ -250,6 +253,7 @@ class _AccessState extends State<_Access> {
               await w.load();
               if (!mounted) return;
               widget.enter(w);
-            })
+            }),
+        const HelpEntry(null)
       ])));
 }

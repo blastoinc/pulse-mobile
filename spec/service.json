@@ -60,9 +60,80 @@
     "licensing",
     "demo_mode",
     "theme_selection",
-    "language_selection"
+    "language_selection",
+    "frozen_help_docs",
+    "help_assistant"
   ],
+  "help": {
+    "languages": ["en", "es"],
+    "platform": "mobile",
+    "page": "help/assistant",
+    "article_ids": ["start", "core", "signals", "worksheets", "apps", "support"],
+    "session": "In memory per Help route, workspace and language",
+    "fallback": "Bundled articles and keyword excerpts for offline, incompatible servers, signed-out and Demo Mode"
+  },
   "endpoints": [
+    {
+      "method": "GET",
+      "path": "/api/help/docs",
+      "authenticated": true,
+      "produces": "application/json",
+      "service": "pulse",
+      "fields": [
+        "ok",
+        "api_version",
+        "service",
+        "language",
+        "app_version",
+        "categories",
+        "articles"
+      ],
+      "query": {
+        "lang": "en|es (optional)"
+      },
+      "article_fields": [
+        "id",
+        "title",
+        "category",
+        "summary",
+        "body",
+        "keywords"
+      ],
+      "app_version": "2026-12-22"
+    },
+    {
+      "method": "POST",
+      "path": "/api/help/ask",
+      "authenticated": true,
+      "produces": "application/json",
+      "service": "pulse",
+      "fields": [
+        "ok",
+        "api_version",
+        "service",
+        "language",
+        "product",
+        "answer",
+        "citations",
+        "ai_configured",
+        "provider",
+        "model"
+      ],
+      "body": {
+        "messages": "1–24 user or assistant messages with 1–4000 trimmed characters each, ending with user"
+      },
+      "optional_body": {
+        "language": "en|es",
+        "platform": "web|mobile|desktop",
+        "page": "string"
+      },
+      "citation_fields": [
+        "id",
+        "title",
+        "category"
+      ],
+      "fallback": "ai_configured false, provider and model null"
+    },
     {
       "method": "GET",
       "path": "/api/health",
