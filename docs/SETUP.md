@@ -14,3 +14,11 @@ The device remembers your last successful server URL and theme through SharedPre
 GitHub Actions uses Flutter 3.47.9 stable for package resolution, analysis and tests on pushes and pull requests. Keep Flutter commands in CI. The tests use local fixtures, mocked preferences and MockClient.
 
 Codemagic builds the Android app bundle for dev.blasto.pulse_mobile and an iOS IPA for dev.blasto.pulseMobile. Configure App Store signing certificates and provisioning profiles in Codemagic. Supply CM_KEYSTORE_PATH, CM_KEYSTORE_PASSWORD, CM_KEY_ALIAS and CM_KEY_PASSWORD for Android distribution. Without a keystore, the scaffold uses debug signing. Keep signing files and secrets out of Git.
+
+## Help & Docs
+
+Open **Help & Docs** on the sign-in screen or in **Settings**. Search guides, filter by category or ask the assistant a question. Tap a source to open its guide. Signed-out and Demo Mode questions stay on the device.
+
+For AI answers, choose a provider and model in Blasto Core. In Blasto Pulse on the web, save your personal Help token and trusted Blasto Core origin under Settings / Setup. Sign in on mobile with the same account and server. The research model selector is independent of Help.
+
+Pulse can send up to 24 recent messages of 4,000 characters each and matching documentation to Blasto Core. Keep secrets and private research out of chat. If AI or the server is unavailable, Help shows guide excerpts. Closing Help, changing language or leaving the workspace clears the mobile conversation.

@@ -3,6 +3,7 @@ import 'dart:ui' show Locale;
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'domain.dart';
+import 'help_docs.dart';
 import 'language.dart';
 import 'l10n/app_localizations.dart';
 
@@ -77,6 +78,51 @@ class PulseClient {
       throw DisplayFormatError(messages.badVersion);
     }
     return j;
+  }
+
+  Future<List<HelpArticle>> helpDocs() async {
+    final frozen = frozenDocs(messages);
+    final lang = language;
+    try {
+      final data = await _call('help/docs?lang=$lang')
+          .timeout(const Duration(seconds: 8));
+      if (data['language'] == lang) return readDocs(data, frozen);
+    } on Exception {
+      // Offline, older server or incompatible response.
+    }
+    return frozen;
+  }
+
+  Future<HelpAnswer> askHelp(List<HelpMessage> history,
+      {String page = 'help/assistant'}) async {
+    final recent = history.skip(history.length > helpHistoryLimit
+        ? history.length - helpHistoryLimit
+        : 0).toList();
+    if (recent.isEmpty || recent.last.reply != null ||
+        recent.any((m) => m.content.trim().isEmpty)) {
+      throw ArgumentError('Invalid help history');
+    }
+    final l = messages;
+    final lang = language;
+    try {
+      final data = await _call('help/ask', 'POST', {
+        'messages': [for (final message in recent) message.toJson()],
+        'language': lang,
+        'platform': 'mobile',
+        'page': limitHelpText(page.trim())
+      }).timeout(const Duration(seconds: 30));
+      final result = HelpAnswer.fromJson(data);
+      final ids = frozenDocs(l).map((doc) => doc.id).toSet();
+      if ((data['language'] ?? lang) == lang &&
+          result.citations.isNotEmpty &&
+          result.citations.every((c) => ids.contains(c.id) &&
+              c.title.trim().isNotEmpty && c.category.trim().isNotEmpty)) {
+        return result;
+      }
+    } on Exception {
+      // Keep network and server errors out of the conversation.
+    }
+    return localHelp(l, recent.last.content);
   }
 
   Future<Json> health() => _call('health');
