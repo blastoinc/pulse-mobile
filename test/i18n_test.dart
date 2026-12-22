@@ -52,8 +52,8 @@ final _command = RegExp(
 
 String? _spanishViolation(String message) {
   final copy = message.trim();
-  if (copy.contains('—') && !RegExp(r'^(?:\{\w+\}\s*·\s*)?—$').hasMatch(copy)) {
-    return '—';
+  if (copy.contains('\u2014') && !RegExp(r'^(?:\{\w+\}\s*·\s*)?\u2014$').hasMatch(copy)) {
+    return '\u2014';
   }
   // Ignore argument names, keeping the text inside nested voice replies.
   final text = copy.replaceAll(RegExp(r'\$?\{\{?\w+\}?\}|\$\w+'), '{}');
@@ -148,8 +148,8 @@ void main() {
       'Haga una prueba con datos reales.',
       'Blasto Core usa la cuenta',
       '{tu}',
-      '—',
-      '{label} · —',
+      '\u2014',
+      '{label} · \u2014',
     ]) {
       expect(_spanishViolation(copy), isNull, reason: copy);
     }

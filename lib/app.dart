@@ -5,6 +5,7 @@ import 'help.dart';
 import 'locale_controller.dart';
 import 'l10n/app_localizations.dart';
 import 'discover.dart';
+import 'domain.dart' show DisplayError;
 import 'opportunities.dart';
 import 'server.dart';
 import 'settings.dart';
@@ -167,7 +168,38 @@ class _Access extends StatefulWidget {
 class _AccessState extends State<_Access> {
   late String url = widget.store.url;
   String email = '', password = '', token = '', mode = 'Sign in';
+  String invite = '', name = '', company = '', useCase = '';
+  bool waiting = false;
+  bool get signup => mode == 'Initial Setup' || mode == 'Register';
+
+  Future<void> requestAccess() async {
+    final l = context.l10n;
+    if (name.trim().isEmpty ||
+        !RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email.trim())) {
+      throw DisplayError(l.waitlistInvalid);
+    }
+    final api = PulseClient(url, language: l.localeName);
+    try {
+      await api.submitWaitlist(
+          name: name, email: email, company: company, useCase: useCase,
+          language: l.localeName);
+    } on Exception {
+      throw DisplayError(l.waitlistFailed);
+    } finally {
+      api.close();
+    }
+    if (!mounted || !waiting) return;
+    setState(() {
+      waiting = false;
+      name = company = useCase = '';
+    });
+    notice(context, l.waitlistSuccess);
+  }
+
   Future<void> connect() async {
+    if (signup && invite.trim().isEmpty) {
+      throw DisplayError(context.l10n.inviteRequired);
+    }
     final api = PulseClient(url, language: context.l10n.localeName);
     try {
       if (mode == 'Forgot Password') {
@@ -187,7 +219,9 @@ class _AccessState extends State<_Access> {
         return;
       }
       await api.login(email.trim(), password,
-          setup: mode == 'Initial Setup', register: mode == 'Register');
+          setup: mode == 'Initial Setup',
+          register: mode == 'Register',
+          inviteCode: signup ? invite : null);
       final w = Workspace(api);
       await w.load();
       await widget.store.saveUrl(api.baseUrl);
@@ -216,34 +250,57 @@ class _AccessState extends State<_Access> {
         const SizedBox(height: 16),
         Panel([
           input(context.l10n.serverUrl, (v) => url = v, initial: url),
-          Wrap(spacing: 6, children: [
-            for (final m in ['Sign in', 'Initial Setup', 'Register'])
-              ChoiceChip(
-                  label: Text(context.l10n.option(m)),
-                  selected: mode == m,
-                  onSelected: (_) => setState(() => mode = m))
-          ]),
-          input(context.l10n.email, (v) => email = v, initial: email),
-          if (mode == 'Reset password')
-            input(context.l10n.resetToken, (v) => token = v,
-                key: const ValueKey('token')),
-          if (mode != 'Forgot Password')
-            input(context.l10n.password, (v) => password = v,
-                secret: true,
-                initial: password,
-                key: const ValueKey('password')),
-          ActionButton(
-              mode == 'Forgot Password'
-                  ? context.l10n.requestReset
-                  : context.l10n.option(mode),
-              connect),
-          TextButton(
-              onPressed: () => setState(() => mode = 'Forgot Password'),
-              child: Text(context.l10n.forgot)),
-          if (mode == 'Forgot Password')
+          if (waiting) ...[
+            input(context.l10n.waitlistName, (v) => name = v,
+                initial: name, key: const ValueKey('waitlistName')),
+            input(context.l10n.email, (v) => email = v, initial: email,
+                key: const ValueKey('waitlistEmail')),
+            input(context.l10n.waitlistCompany, (v) => company = v,
+                initial: company, key: const ValueKey('company')),
+            input(context.l10n.waitlistUse, (v) => useCase = v,
+                initial: useCase, lines: 2, key: const ValueKey('useCase')),
+            ActionButton(context.l10n.waitlistSend, requestAccess,
+                key: const ValueKey('sendWaitlist')),
             TextButton(
-                onPressed: () => setState(() => mode = 'Reset password'),
-                child: Text(context.l10n.haveToken)),
+                onPressed: () => setState(() => waiting = false),
+                child: Text(context.l10n.cancel)),
+          ] else ...[
+            Wrap(spacing: 6, children: [
+              for (final m in ['Sign in', 'Initial Setup', 'Register'])
+                ChoiceChip(
+                    label: Text(context.l10n.option(m)),
+                    selected: mode == m,
+                    onSelected: (_) => setState(() => mode = m))
+            ]),
+            input(context.l10n.email, (v) => email = v, initial: email),
+            if (mode == 'Reset password')
+              input(context.l10n.resetToken, (v) => token = v,
+                  key: const ValueKey('token')),
+            if (mode != 'Forgot Password')
+              input(context.l10n.password, (v) => password = v,
+                  secret: true,
+                  initial: password,
+                  key: const ValueKey('password')),
+            if (signup) ...[
+              input(context.l10n.inviteCode, (v) => invite = v,
+                  initial: invite, key: const ValueKey('invite')),
+              TextButton(
+                  onPressed: () => setState(() => waiting = true),
+                  child: Text(context.l10n.waitlistLink)),
+            ],
+            ActionButton(
+                mode == 'Forgot Password'
+                    ? context.l10n.requestReset
+                    : context.l10n.option(mode),
+                connect),
+            TextButton(
+                onPressed: () => setState(() => mode = 'Forgot Password'),
+                child: Text(context.l10n.forgot)),
+            if (mode == 'Forgot Password')
+              TextButton(
+                  onPressed: () => setState(() => mode = 'Reset password'),
+                  child: Text(context.l10n.haveToken)),
+          ],
         ]),
         OutlinedButton.icon(
             icon: const Icon(Icons.offline_bolt_outlined),

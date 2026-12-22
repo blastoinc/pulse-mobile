@@ -72,6 +72,62 @@ void main() {
     await api.login('user@example.org', 'sample-password');
     expect(api.token, 'issued');
   });
+  for (final action in ['setup', 'register']) {
+    test('$action sends a trimmed invite code', () async {
+      final api = mock('POST', 'auth/$action', {'token': 'issued'},
+          token: '',
+          body: {'email': 'a@example.org', 'password': 'sample-password',
+            'invite_code': 'TEST'});
+      await api.login('a@example.org', 'sample-password',
+          setup: action == 'setup',
+          register: action == 'register',
+          inviteCode: ' TEST ');
+      expect(api.token, 'issued');
+    });
+  }
+
+  test('Expired invite errors use the localized code mapping', () async {
+    final api = PulseClient('https://pulse.blasto.dev', language: 'es',
+        client: MockClient((request) async => http.Response(
+            '{"ok":false,"api_version":"1","error":"INVITE_EXPIRED"}', 410)));
+    addTearDown(api.close);
+    await expectLater(
+        api.login('a@example.org', 'sample-password',
+            register: true, inviteCode: 'TEST'),
+        throwsA(isA<DisplayError>().having(
+            (e) => e.message, 'message', api.messages.inviteUnavailable)));
+  });
+
+  test('Waitlist sends public JSON without session or blank fields', () async {
+    var calls = 0;
+    final api = PulseClient('https://pulse.blasto.dev', token: 'session',
+        client: MockClient((request) async {
+      expect(request.method, 'POST');
+      expect(request.url.path, '/api/v1/waitlist');
+      expect(request.headers['authorization'], isNull);
+      final body = jsonDecode(request.body) as Json;
+      expect(body, {
+        'name': 'Ana',
+        'email': 'ana@example.org',
+        if (++calls == 1) ...{
+          'company': 'Example',
+          'use_case': 'Research',
+          'language': 'es',
+        },
+        'source': 'pulse-mobile',
+      });
+      return http.Response(
+          '{"api_version":"1","ok":true,"data":{"request":{"id":"1","status":"pending"}}}',
+          200);
+    }));
+    addTearDown(api.close);
+    await api.submitWaitlist(name: ' Ana ', email: 'ana@example.org ',
+        company: ' Example ', useCase: ' Research ', language: 'es');
+    await api.submitWaitlist(
+        name: 'Ana', email: 'ana@example.org', company: ' ');
+    expect(calls, 2);
+  });
+
   test('Create a research run with clarifications', () async {
     final data = {
       'industry': 'Logistics',
@@ -142,10 +198,10 @@ void main() {
         client: MockClient((request) async {
       expect(request.url.path, '/api/worksheets/w/export');
       expect(request.headers['authorization'], 'Bearer session');
-      return http.Response.bytes(utf8.encode('# Café — pilot'), 200);
+      return http.Response.bytes(utf8.encode('# Café \u2014 pilot'), 200);
     }));
     addTearDown(api.close);
-    expect(await api.exportWorksheet('w'), '# Café — pilot');
+    expect(await api.exportWorksheet('w'), '# Café \u2014 pilot');
   });
   test('An unconfigured Blasto Vibe returns the portable bundle', () async {
     final api = mock('POST', 'opportunities/x/send-to-vibe', {

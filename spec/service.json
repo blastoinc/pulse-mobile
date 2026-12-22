@@ -148,12 +148,23 @@
     },
     {
       "method": "POST",
+      "path": "/api/v1/waitlist",
+      "authenticated": false,
+      "required_fields": ["name", "email"],
+      "optional_fields": ["company", "use_case", "language", "source"],
+      "source": "pulse-mobile",
+      "produces": "application/json"
+    },
+    {
+      "method": "POST",
+      "required_fields": ["email", "password", "invite_code"],
       "path": "/api/auth/setup",
       "authenticated": false,
       "produces": "application/json"
     },
     {
       "method": "POST",
+      "required_fields": ["email", "password", "invite_code"],
       "path": "/api/auth/register",
       "authenticated": false,
       "produces": "application/json"

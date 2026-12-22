@@ -6,6 +6,8 @@ Keep the four workspace tabs usable in Demo Mode without network access. Preserv
 
 Use Dart 3.4-compatible syntax and flutter_lints 6. Leave Flutter commands to GitHub Actions on Flutter 3.47.9. Cover domain calculations, request and response formats, and user journeys in test/.
 
+Require a trimmed invite_code only for initial setup and registration. Pulse handles redemption. Keep sign-in unchanged. Send public waitlist requests to /api/v1/waitlist with source pulse-mobile and no bearer token. Keep invite codes in memory only.
+
 Keep Apple CarPlay, Siri AppIntents, Android Auto and Voice & Car Mode in parity for research, Pulse Score rankings, Devil's Advocate risks and Blasto Vibe handoff. Require English (en) and Spanish (es) prompts, shortcuts, labels and replies. Keep replies within 220 characters and two sentences. Preserve preview-only demo handoffs and workspace isolation. Update docs/CAR_VOICE.md, spec/service.json and test/car_voice_test.dart together.
 
 ## Localization
