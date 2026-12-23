@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:ui' show Locale;
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
+import 'core_sso.dart';
 import 'domain.dart';
 import 'help_docs.dart';
 import 'language.dart';
@@ -29,6 +30,9 @@ class PulseClient {
   String? accountLanguage;
   AppLocalizations get messages => lookupAppLocalizations(Locale(language));
   String token;
+
+  /// Set after Blasto Core sign-in. It supplies and renews the bearer token.
+  CoreSession? core;
   String apiVersion = '';
   PulseClient(String url,
       {http.Client? client, this.token = '', String? language})
@@ -44,13 +48,30 @@ class PulseClient {
       throw DisplayFormatError(messages.badUrl);
     }
   }
-  void close() => _http.close();
+  void close() {
+    core?.close();
+    _http.close();
+  }
+
+  /// Whether this server offers Blasto Core sign-in.
+  Future<bool> offersCore() => usesCore(baseUrl, _http);
+
+  Future<CoreSignIn> startCore() async =>
+      CoreSignIn(await CoreProvider.find(baseUrl, _http));
+
+  Future<void> finishCore(CoreSignIn attempt, String code) async {
+    core = await attempt.exchange(code, _http);
+  }
+
   Future<String> _send(String path, String method, Json? data) async {
+    final session = path == 'v1/waitlist' ? null : core;
+    await session?.ensureFresh();
+    final bearer = session?.accessToken ?? token;
     final req = http.Request(method, Uri.parse('$baseUrl/api/$path'))
       ..followRedirects = false
       ..headers['Accept-Language'] = language;
-    if (token.isNotEmpty && path != 'v1/waitlist') {
-      req.headers['Authorization'] = 'Bearer $token';
+    if (bearer.isNotEmpty && path != 'v1/waitlist') {
+      req.headers['Authorization'] = 'Bearer $bearer';
     }
     if (data != null) {
       req.headers['Content-Type'] = 'application/json';
@@ -61,6 +82,14 @@ class PulseClient {
         .then(http.Response.fromStream)
         .timeout(const Duration(seconds: 90));
     final body = utf8.decode(res.bodyBytes);
+    if (res.statusCode == 401 && session != null) {
+      try {
+        // Core tells whether the person signed out in another Blasto app.
+        await session.refresh();
+      } on Exception {
+        // The request still fails with its own message.
+      }
+    }
     if (res.statusCode < 200 || res.statusCode >= 300) {
       String message = messages.httpError(res.statusCode.toString());
       try {
@@ -199,11 +228,20 @@ class PulseClient {
     await settings({'preferred_language': language, 'locale': language});
   }
 
+  /// Pulse also ends the Core session of a Core access token.
   Future<void> logout() async {
+    final session = core;
+    session?.onEnded = null;
     try {
-      await _call('auth/logout', 'POST');
+      final request = _call('auth/logout', 'POST');
+      // The browser can still end the Core session if Pulse is slow.
+      await (session == null
+          ? request
+          : request.timeout(const Duration(seconds: 10)));
     } finally {
       token = '';
+      core = null;
+      session?.close();
     }
   }
 

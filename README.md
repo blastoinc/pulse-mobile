@@ -4,6 +4,8 @@ The official Android and iOS app for [Blasto Pulse](https://pulse.blasto.dev), b
 
 Existing users can **Sign in** with email and password. **Initial Setup** (first owner) and **Register** require an invite code. Without a code, choose **Need an invite? Request waitlist access** on either form. Enter your name and email. Company and use case are optional. Your request stays pending until reviewed. Once you receive a code, return to the same signup form.
 
+If the server uses Blasto Core, choose **Sign in with Blasto Core**. One login in the system browser works across Blasto apps, and **Settings → Sign out of all Blasto apps** ends it everywhere. Email and password sign-in keeps working.
+
 Choose **Demo Mode** on the sign-in screen to explore a logistics workspace without a server. Run a second study with the prefilled clinic intake example. Demo edits last until you leave the workspace. Demo handoffs only show a preview.
 
 | Tab | What you can do |
@@ -22,6 +24,10 @@ The app uses the server's /api routes and checks api_version on JSON responses. 
 The server rounds the weighted Pulse Score to a whole number. Pain contributes 30%, frequency and willingness to pay each contribute 20%, and market gap and build feasibility each contribute 15%.
 
 API v1 represents saved state and workflow status through mobile conventions on shared tags. The app uses `saved` and `status:Validating`, for example. Opportunity updates clear the server's stress test, so run it again after editing. V1 returns handoff confirmation per request. It has no persistent handoff history or independent worksheet delete endpoint. Deleting an opportunity also deletes its worksheets.
+
+## Blasto Core sign-in
+
+The app offers Core sign-in when the server reports `sso_enabled` at `/api/auth/me` or `/api/auth/session`. The server and Core both need HTTPS. In Core, register a public client with the ID `pulse-mobile`, the app `pulse`, and `blasto-pulse://auth/callback` as both a redirect URI and a post-logout redirect URI. The app uses Authorization Code with PKCE S256 and sends the Core access token to Pulse as a bearer token.
 
 ## Voice & Car Mode
 

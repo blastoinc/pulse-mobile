@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'car_voice.dart';
+import 'core_sso.dart';
 import 'labels.dart';
 import 'help.dart';
 import 'date_format.dart';
@@ -13,10 +14,11 @@ class Settings extends StatefulWidget {
   final LocaleController languages;
   final ThemeMode mode;
   final ValueChanged<ThemeMode> change;
-  final VoidCallback exit;
+  final void Function([String? message]) exit;
+  final Future<bool> Function(Uri) browse;
   const Settings(
       this.w, this.voice, this.languages, this.mode, this.change, this.exit,
-      {super.key});
+      {super.key, this.browse = openBrowser});
   @override
   State<Settings> createState() => _SettingsState();
 }
@@ -25,7 +27,7 @@ class _SettingsState extends State<Settings> {
   late String core = str(widget.w.settings['core_url']),
       vibe = str(widget.w.settings['vibe_url']);
   late bool email = widget.w.settings['email_notifications'] == true;
-  bool syncing = false;
+  bool syncing = false, leaving = false;
   Future<void> select(String? language) async {
     if (language == null) return;
     setState(() => syncing = true);
@@ -39,18 +41,38 @@ class _SettingsState extends State<Settings> {
   }
 
   Future<void> leave() async {
+    if (leaving) return;
+    setState(() => leaving = true);
+    final l = context.l10n;
     final api = widget.w.client;
+    final shared = api?.core != null;
+    final page = api?.core?.logoutUrl;
+    var ended = true;
     try {
       await api?.logout();
     } catch (_) {
-      if (mounted) {
-        notice(context, context.l10n.logoutFailed);
-      }
-    } finally {
-      if (mounted) {
-        widget.exit();
+      ended = false;
+    }
+    if (page != null) {
+      try {
+        // The browser holds the Core cookie that other Blasto apps share.
+        ended = await widget.browse(page);
+      } catch (_) {
+        ended = false;
       }
     }
+    if (!mounted) return;
+    widget.exit(ended
+        ? null
+        : shared
+            ? l.signOutUnconfirmed
+            : l.logoutFailed);
+  }
+
+  /// Leaving for another server keeps the Core login of other Blasto apps.
+  Future<void> switchServer() async {
+    if (widget.w.client?.core == null) return leave();
+    widget.exit();
   }
 
   @override
@@ -138,8 +160,12 @@ class _SettingsState extends State<Settings> {
               license.expiresAt!.toLocal(), context.l10n.localeName)))
       ]),
       Text(w.client?.baseUrl ?? context.l10n.resetDemo),
-      ActionButton(context.l10n.switchServer, leave),
-      TextButton(onPressed: leave, child: Text(context.l10n.signOut))
+      ActionButton(context.l10n.switchServer, switchServer),
+      TextButton(
+          onPressed: leaving ? null : leave,
+          child: Text(w.client?.core == null
+              ? context.l10n.signOut
+              : context.l10n.signOutEverywhere))
     ]);
   }
 }
