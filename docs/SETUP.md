@@ -1,7 +1,7 @@
 # Set up Blasto Pulse
 
 1. Open the app and check the server URL. The default is https://pulse.blasto.dev. For a self-hosted workspace use its trusted HTTPS origin without an API suffix.
-2. Choose **Initial Setup** only for the first owner on an empty installation. Otherwise sign in or register a new workspace. Use an email address and an 8–512 character password. **Forgot Password** sends a reset request. Enter the emailed token and your new password when delivery is configured.
+2. Choose **Initial Setup** only for the first owner on an empty installation. Otherwise sign in or register a new workspace. Both setup and registration require an invite code. Without one, request waitlist access from either form. Use an email address and a password of 8 to 512 characters. **Forgot Password** sends a reset request. Enter the emailed token and your new password when delivery is configured.
 3. In **Settings**, review the checklist. Enter the Blasto Core and Blasto Vibe URLs and save connections. The checklist reflects server configuration. Verify reachability by running research and checking its source. The Pulse server manages integration credentials, mail delivery and licensing.
 4. Enter an industry, persona and workflow in **Discover**. Select at least one lens. Expand the clarifying prompts to adjust recommendations. Review results under **Opportunities**. Offline research on the server is distinct from local Demo Mode.
 5. Open a result and select **Create worksheet**. In **Worksheets**, open the new plan, jump between sections and select **Apply Decisions** to save all choices. A selection or nonblank note completes a section. **Export Markdown** previews the last saved version.

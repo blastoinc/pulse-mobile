@@ -49,7 +49,7 @@ class PulseClient {
     final req = http.Request(method, Uri.parse('$baseUrl/api/$path'))
       ..followRedirects = false
       ..headers['Accept-Language'] = language;
-    if (token.isNotEmpty) {
+    if (token.isNotEmpty && path != 'v1/waitlist') {
       req.headers['Authorization'] = 'Bearer $token';
     }
     if (data != null) {
@@ -66,6 +66,14 @@ class PulseClient {
       try {
         message = str(object(jsonDecode(body))['error'], message);
       } on FormatException {/* Non-JSON proxy error. */}
+      if (path == 'auth/setup' || path == 'auth/register') {
+        message = switch (message) {
+          'INVITE_REQUIRED' => messages.inviteRequired,
+          'INVITE_INVALID' || 'INVITE_REVOKED' || 'INVITE_EXPIRED' ||
+          'INVITE_EXHAUSTED' => messages.inviteUnavailable,
+          _ => message,
+        };
+      }
       throw DisplayError(message);
     }
     return body;
@@ -129,20 +137,44 @@ class PulseClient {
   Future<PulseCapabilities> capabilities() async =>
       PulseCapabilities.fromJson(await _call('capabilities'));
   Future<String> login(String email, String password,
-      {bool setup = false, bool register = false}) async {
+      {bool setup = false, bool register = false, String? inviteCode}) async {
     final action = setup
         ? 'setup'
         : register
             ? 'register'
             : 'login';
-    final j = await _call(
-        'auth/$action', 'POST', {'email': email, 'password': password});
+    final j = await _call('auth/$action', 'POST', {
+      'email': email,
+      'password': password,
+      if (setup || register) 'invite_code': (inviteCode ?? '').trim(),
+    });
     accountLanguage = _preference(object(j['user'])) ?? _preference(j);
     token = str(j['token']);
     if (token.isEmpty) {
       throw DisplayFormatError(messages.missingToken);
     }
     return token;
+  }
+
+  Future<void> submitWaitlist({
+    required String name,
+    required String email,
+    String? company,
+    String? useCase,
+    String? language,
+  }) async {
+    final result = await _call('v1/waitlist', 'POST', {
+      'name': name.trim(),
+      'email': email.trim(),
+      if (company != null && company.trim().isNotEmpty) 'company': company.trim(),
+      if (useCase != null && useCase.trim().isNotEmpty) 'use_case': useCase.trim(),
+      if (language != null && language.trim().isNotEmpty) 'language': language.trim(),
+      'source': 'pulse-mobile',
+    });
+    final request = object(object(result['data'])['request']);
+    if (result['ok'] != true || request['status'] != 'pending') {
+      throw DisplayError(messages.waitlistFailed);
+    }
   }
 
   Future<Json> forgotPassword(String email) =>

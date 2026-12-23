@@ -2,6 +2,8 @@
 
 The official Android and iOS app for [Blasto Pulse](https://pulse.blasto.dev), by Blasto Inc. It connects to [blastoinc/pulse](https://github.com/blastoinc/pulse) API v1 for problem discovery powered by Blasto Core and project handoff to Blasto Vibe.
 
+Existing users can **Sign in** with email and password. **Initial Setup** (first owner) and **Register** require an invite code. Without a code, choose **Need an invite? Request waitlist access** on either form. Enter your name and email. Company and use case are optional. Your request stays pending until reviewed. Once you receive a code, return to the same signup form.
+
 Choose **Demo Mode** on the sign-in screen to explore a logistics workspace without a server. Run a second study with the prefilled clinic intake example. Demo edits last until you leave the workspace. Demo handoffs only show a preview.
 
 | Tab | What you can do |
