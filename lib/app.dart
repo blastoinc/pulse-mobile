@@ -1,5 +1,7 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'car_voice.dart';
+import 'core_sso.dart';
 import 'labels.dart';
 import 'help.dart';
 import 'locale_controller.dart';
@@ -39,14 +41,42 @@ ThemeData pulseTheme(bool dark) {
           indicatorColor: accent.withValues(alpha: 0.18)));
 }
 
+typedef OpenServer = PulseClient Function(String url, {String? language});
+
 class PulseApp extends StatefulWidget {
   final ServerStore store;
-  const PulseApp({super.key, required this.store});
+  final OpenServer open;
+  final Future<bool> Function(Uri) browse;
+  const PulseApp(
+      {super.key,
+      required this.store,
+      this.open = PulseClient.new,
+      this.browse = openBrowser});
   @override
   State<PulseApp> createState() => _PulseAppState();
 }
 
-class _PulseAppState extends State<PulseApp> {
+class _PulseAppState extends State<PulseApp> with WidgetsBindingObserver {
+  final callbacks = StreamController<Uri>.broadcast();
+
+  /// Explains on the sign-in screen why the last session ended.
+  String? farewell;
+
+  @override
+  void initState() {
+    super.initState();
+    // Registered before the navigator, which would treat a callback as a route.
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  Future<bool> didPushRouteInformation(
+      RouteInformation routeInformation) async {
+    if (!isCoreCallback(routeInformation.uri)) return false;
+    callbacks.add(routeInformation.uri);
+    return true;
+  }
+
   late ThemeMode mode =
       ThemeMode.values.where((m) => m.name == widget.store.theme).firstOrNull ??
           ThemeMode.system;
@@ -63,10 +93,17 @@ class _PulseAppState extends State<PulseApp> {
     workspace = w;
     voice = CarVoiceController(w, widget.store.prefs);
     index = 0;
+    farewell = null;
+    w.client?.core?.onEnded = () {
+      if (mounted && workspace == w) {
+        exit(lookupAppLocalizations(languages.locale).coreEnded);
+      }
+    };
     languages.attach(w.client);
   }
 
-  void exit() {
+  void exit([String? message]) {
+    farewell = message;
     voice?.dispose();
     voice = null;
     final old = workspace;
@@ -77,6 +114,8 @@ class _PulseAppState extends State<PulseApp> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    callbacks.close();
     voice?.dispose();
     languages.dispose();
     workspace?.dispose();
@@ -98,7 +137,8 @@ class _PulseAppState extends State<PulseApp> {
         darkTheme: pulseTheme(true),
         themeMode: mode,
         home: w == null
-            ? _Access(widget.store, enter)
+            ? _Access(widget.store, enter, widget.open, widget.browse,
+                callbacks.stream, farewell)
             : ListenableBuilder(
                 listenable: w,
                 builder: (context, child) => Scaffold(
@@ -132,7 +172,7 @@ class _PulseAppState extends State<PulseApp> {
                       Settings(w, voice!, languages, mode, (value) {
                         setState(() => mode = value);
                         widget.store.saveTheme(value.name);
-                      }, exit)
+                      }, exit, browse: widget.browse)
                     ])),
                     bottomNavigationBar: NavigationBar(
                         selectedIndex: index,
@@ -160,7 +200,12 @@ class _PulseAppState extends State<PulseApp> {
 class _Access extends StatefulWidget {
   final ServerStore store;
   final ValueChanged<Workspace> enter;
-  const _Access(this.store, this.enter);
+  final OpenServer open;
+  final Future<bool> Function(Uri) browse;
+  final Stream<Uri> callbacks;
+  final String? message;
+  const _Access(this.store, this.enter, this.open, this.browse, this.callbacks,
+      this.message);
   @override
   State<_Access> createState() => _AccessState();
 }
@@ -172,13 +217,144 @@ class _AccessState extends State<_Access> {
   bool waiting = false;
   bool get signup => mode == 'Initial Setup' || mode == 'Register';
 
+  bool coreOffered = false, finishing = false;
+  PulseClient? coreApi;
+  CoreSignIn? coreAttempt;
+  Timer? typing;
+  late final StreamSubscription<Uri> links;
+
+  @override
+  void initState() {
+    super.initState();
+    links = widget.callbacks.listen(finishCore);
+    findCore();
+    final message = widget.message;
+    if (message != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) notice(context, message);
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    links.cancel();
+    typing?.cancel();
+    coreApi?.close();
+    super.dispose();
+  }
+
+  void changeServer(String value) {
+    url = value;
+    typing?.cancel();
+    typing = Timer(const Duration(milliseconds: 600), findCore);
+    if (coreOffered || coreAttempt != null) {
+      setState(() {
+        coreOffered = false;
+        dropCore();
+      });
+    }
+  }
+
+  void dropCore() {
+    coreApi?.close();
+    coreApi = null;
+    coreAttempt = null;
+  }
+
+  Future<void> findCore() async {
+    final target = url;
+    var found = false;
+    PulseClient? api;
+    try {
+      api = widget.open(target);
+      found = await api.offersCore();
+    } catch (_) {
+      // Password sign-in stays available.
+    } finally {
+      api?.close();
+    }
+    if (mounted && url == target) setState(() => coreOffered = found);
+  }
+
+  Future<void> startCore() async {
+    final l = context.l10n;
+    final target = url;
+    setState(dropCore);
+    final api = widget.open(target, language: l.localeName);
+    try {
+      final attempt = await api.startCore();
+      if (!mounted || url != target) {
+        api.close();
+        return;
+      }
+      setState(() {
+        coreApi = api;
+        coreAttempt = attempt;
+      });
+      if (!await widget.browse(attempt.url)) {
+        throw const CoreSsoException('Browser unavailable');
+      }
+    } catch (_) {
+      if (coreApi == api && mounted) {
+        setState(dropCore);
+      } else {
+        api.close();
+      }
+      throw DisplayError(l.coreSignInFailed);
+    }
+  }
+
+  Future<void> finishCore(Uri callback) async {
+    final api = coreApi, attempt = coreAttempt;
+    // The browser also returns here after a sign-out, without a query.
+    if (api == null || attempt == null || callback.query.isEmpty) return;
+    final l = context.l10n;
+    final String code;
+    try {
+      code = attempt.code(callback);
+    } on CoreSsoException {
+      // A callback for another attempt leaves this one open.
+      notice(context, l.coreSignInFailed);
+      return;
+    }
+    setState(() {
+      coreApi = null;
+      coreAttempt = null;
+      finishing = true;
+    });
+    try {
+      await api.finishCore(attempt, code);
+      await openWorkspace(api);
+    } catch (e) {
+      api.close();
+      if (mounted) {
+        showFailure(context,
+            e is CoreSsoException ? DisplayError(l.coreSignInFailed) : e);
+      }
+    } finally {
+      if (mounted) setState(() => finishing = false);
+    }
+  }
+
+  Future<void> openWorkspace(PulseClient api) async {
+    final w = Workspace(api);
+    await w.load();
+    await widget.store.saveUrl(api.baseUrl);
+    if (!mounted) {
+      w.dispose();
+      return;
+    }
+    widget.enter(w);
+  }
+
   Future<void> requestAccess() async {
     final l = context.l10n;
     if (name.trim().isEmpty ||
         !RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email.trim())) {
       throw DisplayError(l.waitlistInvalid);
     }
-    final api = PulseClient(url, language: l.localeName);
+    final api = widget.open(url, language: l.localeName);
     try {
       await api.submitWaitlist(
           name: name, email: email, company: company, useCase: useCase,
@@ -200,7 +376,7 @@ class _AccessState extends State<_Access> {
     if (signup && invite.trim().isEmpty) {
       throw DisplayError(context.l10n.inviteRequired);
     }
-    final api = PulseClient(url, language: context.l10n.localeName);
+    final api = widget.open(url, language: context.l10n.localeName);
     try {
       if (mode == 'Forgot Password') {
         await api.forgotPassword(email.trim());
@@ -222,14 +398,7 @@ class _AccessState extends State<_Access> {
           setup: mode == 'Initial Setup',
           register: mode == 'Register',
           inviteCode: signup ? invite : null);
-      final w = Workspace(api);
-      await w.load();
-      await widget.store.saveUrl(api.baseUrl);
-      if (!mounted) {
-        w.dispose();
-        return;
-      }
-      widget.enter(w);
+      await openWorkspace(api);
     } catch (_) {
       api.close();
       rethrow;
@@ -249,7 +418,7 @@ class _AccessState extends State<_Access> {
         Text(context.l10n.tagline, textAlign: TextAlign.center),
         const SizedBox(height: 16),
         Panel([
-          input(context.l10n.serverUrl, (v) => url = v, initial: url),
+          input(context.l10n.serverUrl, changeServer, initial: url),
           if (waiting) ...[
             input(context.l10n.waitlistName, (v) => name = v,
                 initial: name, key: const ValueKey('waitlistName')),
@@ -272,6 +441,17 @@ class _AccessState extends State<_Access> {
                     selected: mode == m,
                     onSelected: (_) => setState(() => mode = m))
             ]),
+            if (mode == 'Sign in' && coreOffered) ...[
+              ActionButton(context.l10n.coreSignIn, startCore,
+                  key: const ValueKey('coreSignIn')),
+              if (finishing || coreAttempt != null)
+                Text(
+                    finishing
+                        ? context.l10n.working
+                        : context.l10n.coreContinue,
+                    textAlign: TextAlign.center),
+              const Divider(height: 24),
+            ],
             input(context.l10n.email, (v) => email = v, initial: email),
             if (mode == 'Reset password')
               input(context.l10n.resetToken, (v) => token = v,

@@ -25,8 +25,25 @@
     "fallback": "Cached opportunities or explicit Demo Mode. Demo handoffs only preview."
   },
   "authentication": [
-    "bearer"
+    "bearer",
+    "core_oidc_pkce"
   ],
+  "core_sso": {
+    "contract": "identity_provider in blastoinc/core/spec/sso-broker.blasto.json",
+    "app": "pulse",
+    "client_id": "pulse-mobile",
+    "client_type": "public",
+    "redirect_uri": "blasto-pulse://auth/callback",
+    "post_logout_redirect_uri": "blasto-pulse://auth/callback",
+    "scope": "openid profile email",
+    "offered_when": "GET /api/auth/me or GET /api/auth/session returns sso_enabled true with sso_login_url /api/auth/sso/login on an HTTPS server",
+    "issuer": "HTTPS origin of the /authorize redirect from /api/auth/sso/login. Discovery must repeat it exactly and keep every endpoint on it.",
+    "flow": "System browser, Authorization Code, PKCE S256, state and nonce. Refuse callbacks with another state, an error or no single code.",
+    "tokens": "In memory only. The access token goes only to the Pulse server. Requests share one renewal per single-use refresh token.",
+    "sign_out": "POST /api/auth/logout, then open end_session_endpoint with id_token_hint. This ends the session in every Blasto app. Switch server only leaves this app.",
+    "ended_elsewhere": "Return to sign-in when Core refuses a renewal",
+    "fallback": "Email and password sign-in stays available with and without Core"
+  },
   "parity": {
     "repository": "blastoinc/pulse",
     "target": "all JSON endpoints and worksheet export",
@@ -37,10 +54,18 @@
       "service": "blasto-pulse",
       "origin": "https://pulse.blasto.dev",
       "fallback": "Demo Mode"
+    },
+    {
+      "service": "blasto-core",
+      "paths": ["/.well-known/openid-configuration", "/authorize", "/token", "/logout"],
+      "contract": "core_sso",
+      "fallback": "Email and password sign-in",
+      "optional": true
     }
   ],
   "capabilities": [
     "car_voice",
+    "core_sso",
     "workspace_isolation",
     "project_sharing",
     "password_reset",
@@ -197,7 +222,23 @@
       "method": "GET",
       "path": "/api/auth/me",
       "authenticated": true,
-      "produces": "application/json"
+      "produces": "application/json",
+      "optional_fields": ["sso_enabled", "sso_login_url"]
+    },
+    {
+      "method": "GET",
+      "path": "/api/auth/session",
+      "authenticated": false,
+      "produces": "application/json",
+      "fields": ["sso_enabled", "sso_login_url"],
+      "optional": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/auth/sso/login",
+      "authenticated": false,
+      "requires": "sso_enabled",
+      "produces": "302 to Core /authorize"
     },
     {
       "method": "GET",
