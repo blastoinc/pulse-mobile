@@ -89,6 +89,13 @@
     "frozen_help_docs",
     "help_assistant"
   ],
+  "invariants": [
+    {
+      "id": "compiled-only-distribution",
+      "rule": "Customer builds are Flutter release builds (flutter build with --release). Ship only compiled output: no source checkout, raw source, source maps, tests or specs. A release must not ship if its artifact includes source files or source maps. Keep installation easy.",
+      "severity": "must"
+    }
+  ],
   "help": {
     "languages": ["en", "es"],
     "platform": "mobile",
@@ -374,7 +381,7 @@
     }
   ],
   "i18n": {
-    "spec": "i18n.json",
+    "spec": "i18n.blastospec",
     "version": 5,
     "supported_languages": [
       "en",

@@ -1,12 +1,12 @@
 # Blasto Pulse Mobile development
 
-Read AGENTS.md and docs/SETUP.md first. Use lib/domain.dart for data and scoring, lib/server.dart for transport and preferences, and lib/workspace.dart for live and demo state. Keep server API changes synchronized with blastoinc/pulse and spec/service.json.
+Read AGENTS.md and docs/SETUP.md first. Use lib/domain.dart for data and scoring, lib/server.dart for transport and preferences, and lib/workspace.dart for live and demo state. Keep server API changes synchronized with blastoinc/pulse and spec/service.blastospec.
 
 Do not run Flutter commands locally. GitHub Actions verifies the app on Flutter 3.47.9. Keep demo tests deterministic and independent of server credentials.
 
 Require a trimmed invite_code only for initial setup and registration. Pulse handles redemption. Keep sign-in unchanged. Send public waitlist requests to /api/v1/waitlist with source pulse-mobile and no bearer token. Keep invite codes in memory only.
 
-Keep Apple CarPlay, Siri AppIntents, Android Auto and Voice & Car Mode in parity for research, Pulse Score rankings, Devil's Advocate risks and Blasto Vibe handoff. Require English (en) and Spanish (es) prompts, shortcuts, labels and replies. Keep replies within 220 characters and two sentences. Preserve preview-only demo handoffs and workspace isolation. Update docs/CAR_VOICE.md, spec/service.json and test/car_voice_test.dart together.
+Keep Apple CarPlay, Siri AppIntents, Android Auto and Voice & Car Mode in parity for research, Pulse Score rankings, Devil's Advocate risks and Blasto Vibe handoff. Require English (en) and Spanish (es) prompts, shortcuts, labels and replies. Keep replies within 220 characters and two sentences. Preserve preview-only demo handoffs and workspace isolation. Update docs/CAR_VOICE.md, spec/service.blastospec and test/car_voice_test.dart together.
 
 ## Blasto Core sign-in
 
@@ -14,8 +14,12 @@ Keep the OIDC client in lib/core_sso.dart and follow core_sso in spec/service.js
 
 ## Localization
 
-Every PR must localize all UI and demo copy through AppLocalizations in both lib/l10n/app_en.arb and app_es.arb. Keep 100% key and placeholder parity, nonempty messages and stable wire values. Use lib/date_format.dart with the active locale for every displayed date and time. Never hardcode English dates, times or raw ISO strings. Follow spec/i18n.json and pass the automated test/i18n_test.dart checks in CI.
+Every PR must localize all UI and demo copy through AppLocalizations in both lib/l10n/app_en.arb and app_es.arb. Keep 100% key and placeholder parity, nonempty messages and stable wire values. Use lib/date_format.dart with the active locale for every displayed date and time. Never hardcode English dates, times or raw ISO strings. Follow spec/i18n.blastospec and pass the automated test/i18n_test.dart checks in CI.
 
 ## Help & Docs
 
-Keep helpVersion, the six stable article IDs and both ARB snapshots aligned with blastoinc/pulse src/help.ts and its locale catalogs. Keep mobile instructions separate from web steps. Route authenticated Help through Pulse. Keep signed-out and Demo Mode help local and chat history in memory only. Update spec/service.json and test/help_test.dart with contract changes.
+Keep helpVersion, the six stable article IDs and both ARB snapshots aligned with blastoinc/pulse src/help.ts and its locale catalogs. Keep mobile instructions separate from web steps. Route authenticated Help through Pulse. Keep signed-out and Demo Mode help local and chat history in memory only. Update spec/service.blastospec and test/help_test.dart with contract changes.
+
+## Customer releases
+
+Follow the `compiled-only-distribution` invariant in [spec/service.blastospec](spec/service.blastospec) for every customer release.

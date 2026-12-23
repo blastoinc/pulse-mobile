@@ -15,7 +15,7 @@ Choose **Demo Mode** on the sign-in screen to explore a logistics workspace with
 | Worksheets | Review recommended choices, add notes, apply decisions, and copy saved Markdown. |
 | Settings | Check setup and licensing, configure services and email notifications, choose a theme, and switch servers. |
 
-See [setup and release instructions](docs/SETUP.md) and the [Blasto v5 service contract](spec/service.json).
+See [setup and release instructions](docs/SETUP.md) and the [Blasto v5 service contract](spec/service.blastospec).
 
 ## API parity
 
