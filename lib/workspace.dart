@@ -353,11 +353,7 @@ class _ActionButtonState extends State<ActionButton> {
                     borderRadius: BorderRadius.circular(pulseRadiusButton))),
             child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
               if (busy) ...[
-                SizedBox(
-                    width: 16,
-                    height: 16,
-                    child: CircularProgressIndicator(
-                        strokeWidth: 2, color: tokens.onAccent)),
+                Icon(Icons.hourglass_top, size: 18, color: tokens.onAccent),
                 const SizedBox(width: 8)
               ] else if (done) ...[
                 Icon(Icons.check, size: 18, color: tokens.onAccent),

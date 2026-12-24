@@ -287,7 +287,7 @@ ThemeData pulseTheme(bool dark) {
           backgroundColor: t.raised,
           contentTextStyle: TextStyle(color: t.ink),
           actionTextColor: t.accent,
-          behavior: SnackBarBehavior.floating,
+          behavior: SnackBarBehavior.fixed,
           shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(pulseRadiusCard))),
       progressIndicatorTheme: ProgressIndicatorThemeData(color: t.accent),
