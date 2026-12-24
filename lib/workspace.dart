@@ -4,6 +4,7 @@ import 'l10n/app_localizations.dart';
 import 'l10n/app_localizations_en.dart';
 import 'domain.dart';
 import 'server.dart';
+import 'theme.dart';
 
 class Workspace extends ChangeNotifier {
   final PulseClient? client;
@@ -298,13 +299,19 @@ class ActionButton extends StatefulWidget {
 }
 
 class _ActionButtonState extends State<ActionButton> {
-  bool busy = false;
+  bool busy = false, done = false, failed = false;
   Future<void> execute() async {
-    setState(() => busy = true);
+    setState(() {
+      busy = true;
+      done = false;
+      failed = false;
+    });
     try {
       await widget.action();
+      if (mounted) setState(() => done = true);
     } catch (e) {
       if (mounted) {
+        setState(() => failed = true);
         showFailure(context, e);
       }
     } finally {
@@ -315,9 +322,53 @@ class _ActionButtonState extends State<ActionButton> {
   }
 
   @override
-  Widget build(BuildContext context) => FilledButton(
-      onPressed: busy ? null : execute,
-      child: Text(busy ? context.l10n.working : widget.label));
+  Widget build(BuildContext context) {
+    final tokens = PulseTokens.of(context);
+    final label = busy ? context.l10n.working : widget.label;
+    return Semantics(
+        liveRegion: true,
+        label: busy
+            ? context.l10n.working
+            : done
+                ? context.l10n.actionDone
+                : failed
+                    ? context.l10n.actionFailed
+                    : widget.label,
+        child: DecoratedBox(
+        decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(pulseRadiusButton),
+            gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: tokens.primaryFill)),
+        child: FilledButton(
+            onPressed: busy ? null : execute,
+            style: FilledButton.styleFrom(
+                minimumSize: const Size(pulseTouchTarget, pulseTouchTarget),
+                backgroundColor: Colors.transparent,
+                disabledBackgroundColor: Colors.transparent,
+                foregroundColor: tokens.onAccent,
+                shadowColor: Colors.transparent,
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(pulseRadiusButton))),
+            child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              if (busy) ...[
+                SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(
+                        strokeWidth: 2, color: tokens.onAccent)),
+                const SizedBox(width: 8)
+              ] else if (done) ...[
+                Icon(Icons.check, size: 18, color: tokens.onAccent),
+                const SizedBox(width: 8)
+              ] else if (failed) ...[
+                Icon(Icons.error_outline, size: 18, color: tokens.onAccent),
+                const SizedBox(width: 8)
+              ],
+              Flexible(child: Text(label, textAlign: TextAlign.center))
+            ]))));
+  }
 }
 
 class Panel extends StatelessWidget {

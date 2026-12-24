@@ -96,6 +96,11 @@ void main() {
     await tapLabel(tester, 'Dark');
     expect(Theme.of(tester.element(find.text('Dark'))).brightness,
         Brightness.dark);
+    expect(
+        Theme.of(tester.element(find.text('Dark'))).scaffoldBackgroundColor,
+        const Color(0xFF141318));
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString('theme_preference'), 'dark');
     await tapLabel(tester, 'Discover');
     expect(find.text('Recent research runs'), findsOneWidget);
   });

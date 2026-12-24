@@ -63,6 +63,8 @@
   "notifications": "Notificaciones por correo",
   "saveConnections": "Guardar conexiones",
   "updated": "Ajustes actualizados",
+  "actionDone": "Listo",
+  "actionFailed": "No se pudo completar esta acción.",
   "license": "Licencia",
   "resetDemo": "Los datos de demostración se restablecen al salir.",
   "switchServer": "Cambiar de servidor",

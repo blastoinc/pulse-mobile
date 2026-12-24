@@ -63,6 +63,8 @@
   "notifications": "Email notifications",
   "saveConnections": "Save connections",
   "updated": "Settings updated",
+  "actionDone": "Done",
+  "actionFailed": "Could not complete this action.",
   "license": "License",
   "resetDemo": "Demo data resets when you leave.",
   "switchServer": "Switch server",

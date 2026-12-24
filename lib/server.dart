@@ -19,8 +19,17 @@ class ServerStore {
 
   Future<bool> saveLanguage(String value) => prefs.setString('language', value);
   String get url => prefs.getString('url') ?? 'https://pulse.blasto.dev';
-  String get theme => prefs.getString('theme') ?? 'system';
-  Future<bool> saveTheme(String name) => prefs.setString('theme', name);
+  String get theme {
+    final value =
+        prefs.getString('theme_preference') ?? prefs.getString('theme') ?? '';
+    return value == 'light' || value == 'dark' || value == 'system'
+        ? value
+        : 'system';
+  }
+
+  Future<bool> saveTheme(String name) => prefs.setString(
+      'theme_preference',
+      name == 'light' || name == 'dark' || name == 'system' ? name : 'system');
   Future<bool> saveUrl(String value) => prefs.setString('url', value);
 }
 
@@ -378,4 +387,28 @@ class PulseClient {
   Future<List<Json>> shares(String id, [Json? change]) async =>
       rows((await _call('projects/$id/shares', change == null ? 'GET' : 'POST',
           change))['shares']);
+
+  /// Reads Core `theme_preference` through Pulse. Null when the route is absent.
+  Future<({String preference, bool synced})?> readThemePreference() =>
+      _themePreference();
+
+  Future<({String preference, bool synced})?> saveThemePreference(
+          String preference) =>
+      _themePreference(preference);
+
+  Future<({String preference, bool synced})?> _themePreference(
+      [String? save]) async {
+    try {
+      final data = await _call('profile/theme', save == null ? 'GET' : 'PUT',
+          save == null ? null : {'theme_preference': save});
+      final value = data['theme_preference'];
+      if (value != 'system' && value != 'light' && value != 'dark') {
+        return null;
+      }
+      return (preference: value as String, synced: data['synced'] == true);
+    } on PulseHttpError catch (error) {
+      if (error.status == 404 || error.status == 405) return null;
+      rethrow;
+    }
+  }
 }

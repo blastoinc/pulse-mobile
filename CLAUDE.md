@@ -4,6 +4,8 @@ Read AGENTS.md and docs/SETUP.md first. Use lib/domain.dart for data and scoring
 
 Do not run Flutter commands locally. GitHub Actions verifies the app on Flutter 3.47.9. Keep demo tests deterministic and independent of server credentials.
 
+Use Concept 06 light and Concept 03 dark from blastoinc/branding. Persist theme_preference as system, light or dark and sync it through GET and PUT /api/profile/theme when Core profile sync is available.
+
 Require a trimmed invite_code only for initial setup and registration. Pulse handles redemption. Keep sign-in unchanged. Send public waitlist requests to /api/v1/waitlist with source pulse-mobile and no bearer token. Keep invite codes in memory only.
 
 Keep Apple CarPlay, Siri AppIntents, Android Auto and Voice & Car Mode in parity for research, Pulse Score rankings, Devil's Advocate risks and Blasto Vibe handoff. Require English (en) and Spanish (es) prompts, shortcuts, labels and replies. Keep replies within 220 characters and two sentences. Preserve preview-only demo handoffs and workspace isolation. Update docs/CAR_VOICE.md, spec/service.blastospec and test/car_voice_test.dart together.

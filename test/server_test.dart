@@ -24,6 +24,33 @@ void main() {
     return client;
   }
 
+  test('Theme preference syncs through Pulse profile theme', () async {
+    final api = PulseClient('https://pulse.blasto.dev', token: 'session',
+        client: MockClient((request) async {
+      expect(request.url.path, '/api/profile/theme');
+      if (request.method == 'PUT') {
+        expect(jsonDecode(request.body), {'theme_preference': 'dark'});
+        return http.Response(
+            '{"api_version":"1","theme_preference":"dark","synced":true}', 200);
+      }
+      expect(request.method, 'GET');
+      return http.Response(
+          '{"api_version":"1","theme_preference":"light","synced":true}', 200);
+    }));
+    addTearDown(api.close);
+    expect(await api.readThemePreference(),
+        (preference: 'light', synced: true));
+    expect(await api.saveThemePreference('dark'),
+        (preference: 'dark', synced: true));
+  });
+  test('Older Pulse servers without profile theme keep the local choice',
+      () async {
+    final api = PulseClient('https://pulse.blasto.dev', token: 'session',
+        client: MockClient((request) async =>
+            http.Response('{"api_version":"1","error":"Not found"}', 404)));
+    addTearDown(api.close);
+    expect(await api.readThemePreference(), isNull);
+  });
   test('Language sync uses additive Pulse settings and request headers',
       () async {
     final api = PulseClient('https://pulse.blasto.dev',

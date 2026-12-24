@@ -7,7 +7,7 @@
 5. Open a result and select **Create worksheet**. In **Worksheets**, open the new plan, jump between sections and select **Apply Decisions** to save all choices. A selection or nonblank note completes a section. **Export Markdown** previews the last saved version.
 6. **Send to Blasto Vibe** immediately requests import. If the server has no Blasto Vibe URL, copy the brief or JSON bundle from the preview. Share projects only with existing teammates.
 
-The device remembers your last successful server URL and theme through SharedPreferences. Bearer tokens stay in memory. Sign in again after restarting. Sign out or switch server to request session revocation. With Blasto Core, **Sign out of all Blasto apps** ends the shared login everywhere, while **Switch server** only leaves this app. If the server is unreachable, local sign-out still completes.
+The device remembers your last successful server URL and `theme_preference` through SharedPreferences. Choose **System**, **Light** (Concept 06) or **Dark** (Concept 03) in Settings. System follows the operating system. When you are signed in and Core profile sync is available, the app reads and writes `theme_preference` through Pulse. Bearer tokens stay in memory. Sign in again after restarting. Sign out or switch server to request session revocation. With Blasto Core, **Sign out of all Blasto apps** ends the shared login everywhere, while **Switch server** only leaves this app. If the server is unreachable, local sign-out still completes.
 
 ## Build and verification
 

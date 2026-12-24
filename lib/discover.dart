@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'labels.dart';
 import 'date_format.dart';
+import 'theme.dart';
 import 'workspace.dart';
 import 'worksheets.dart';
 
@@ -98,10 +99,17 @@ class _DiscoverState extends State<Discover> {
               key: ValueKey(run.id),
               child: ExpansionTile(
                   title: Text(run.query),
-                  subtitle: Text(context.l10n.runSummary(
-                      run.industry,
-                      run.opportunityCount.toString(),
-                      context.l10n.option(run.status))),
+                  subtitle: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(context.l10n.runSummary(
+                            run.industry,
+                            run.opportunityCount.toString(),
+                            context.l10n.option(run.status))),
+                        const SizedBox(height: 6),
+                        StatusPill(context.l10n.option(run.status),
+                            kind: statusKind(run.status))
+                      ]),
                   children: [
                     if (run.createdAt != null)
                       Text(formatDateTime(

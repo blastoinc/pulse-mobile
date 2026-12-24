@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'labels.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'domain.dart';
+import 'theme.dart';
 import 'workspace.dart';
 
 class Opportunities extends StatefulWidget {
@@ -53,7 +54,7 @@ class _OpportunitiesState extends State<Opportunities> {
       for (final o in results)
         Card(
             child: InkWell(
-                borderRadius: BorderRadius.circular(20),
+                borderRadius: BorderRadius.circular(pulseRadiusCard),
                 onTap: () => Navigator.push(
                     context,
                     MaterialPageRoute<void>(
@@ -73,6 +74,9 @@ class _OpportunitiesState extends State<Opportunities> {
                                     children: [
                                   Text(context.l10n
                                       .score(context.l10n.option(o.status))),
+                                  const SizedBox(height: 6),
+                                  StatusPill(context.l10n.option(o.status),
+                                      kind: statusKind(o.status)),
                                   Text(o.title,
                                       style: Theme.of(context)
                                           .textTheme
@@ -87,7 +91,7 @@ class _OpportunitiesState extends State<Opportunities> {
                           const SizedBox(height: 8),
                           Text(o.targetCustomer,
                               style: TextStyle(
-                                  color: Theme.of(context).colorScheme.primary))
+                                  color: PulseTokens.of(context).muted))
                         ]))))
     ]);
   }

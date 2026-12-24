@@ -333,7 +333,7 @@ void main() {
           return false;
         }
         final border = (widget.decoration as BoxDecoration).border;
-        return border?.top.color == const Color.fromRGBO(169, 167, 157, 0.70);
+        return border?.top.color == const Color(0xFF3F3C50);
       }), dark ? findsOneWidget : findsNothing);
       await tester.tap(find.text('Blasto Pulse'));
       await tester.pumpAndSettle();

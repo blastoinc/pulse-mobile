@@ -6,18 +6,18 @@ import 'help.dart';
 import 'date_format.dart';
 import 'locale_controller.dart';
 import 'domain.dart';
+import 'theme.dart';
 import 'workspace.dart';
 
 class Settings extends StatefulWidget {
   final Workspace w;
   final CarVoiceController? voice;
   final LocaleController languages;
-  final ThemeMode mode;
-  final ValueChanged<ThemeMode> change;
+  final ThemeController themes;
   final void Function([String? message]) exit;
   final Future<bool> Function(Uri) browse;
   const Settings(
-      this.w, this.voice, this.languages, this.mode, this.change, this.exit,
+      this.w, this.voice, this.languages, this.themes, this.exit,
       {super.key, this.browse = openBrowser});
   @override
   State<Settings> createState() => _SettingsState();
@@ -126,14 +126,16 @@ class _SettingsState extends State<Settings> {
         onChanged: syncing ? null : select,
       ),
       Heading(context.l10n.appearance),
-      SegmentedButton<ThemeMode>(segments: [
-        ButtonSegment(
-            value: ThemeMode.system, label: Text(context.l10n.system)),
-        ButtonSegment(value: ThemeMode.light, label: Text(context.l10n.light)),
-        ButtonSegment(value: ThemeMode.dark, label: Text(context.l10n.dark))
-      ], selected: {
-        widget.mode
-      }, onSelectionChanged: (v) => widget.change(v.first)),
+      ListenableBuilder(
+          listenable: widget.themes,
+          builder: (context, child) => SegmentedButton<String>(segments: [
+                ButtonSegment(
+                    value: 'system', label: Text(context.l10n.system)),
+                ButtonSegment(value: 'light', label: Text(context.l10n.light)),
+                ButtonSegment(value: 'dark', label: Text(context.l10n.dark))
+              ], selected: {
+                widget.themes.preference
+              }, onSelectionChanged: (v) => widget.themes.select(v.first))),
       Panel([
         Heading(context.l10n.walkthrough),
         for (final step in w.steps)
@@ -171,8 +173,12 @@ class _SettingsState extends State<Settings> {
       ]),
       Panel([
         Heading(context.l10n.license),
-        Text(
-            '${context.l10n.option(license.status)} · ${context.l10n.option(license.source)}'),
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          StatusPill(context.l10n.option(license.status),
+              kind: statusKind(license.status)),
+          StatusPill(context.l10n.option(license.source),
+              kind: statusKind(license.source))
+        ]),
         if (license.expiresAt != null)
           Text(context.l10n.expires(formatDate(
               license.expiresAt!.toLocal(), context.l10n.localeName)))

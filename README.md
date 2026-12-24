@@ -8,12 +8,14 @@ If the server uses Blasto Core, choose **Sign in with Blasto Core**. One login i
 
 Choose **Demo Mode** on the sign-in screen to explore a logistics workspace without a server. Run a second study with the prefilled clinic intake example. Demo edits last until you leave the workspace. Demo handoffs only show a preview.
 
+The app uses the locked Blasto Inc themes: Concept 06 Iridescent Horizon in light mode and Concept 03 Dusk Atelier in dark mode. **Settings → Appearance** stores `theme_preference` as System, Light or Dark. System follows the device. When you are signed in and Core profile sync is available, Pulse keeps that preference on the Core profile.
+
 | Tab | What you can do |
 | --- | --- |
 | Discover | Choose research lenses and a model, answer clarifying prompts, run research, and challenge an entire run. |
 | Opportunities | Search, filter, inspect five scoring signals, run Devil's Advocate, manage tags and teammates, create plans, and send briefs. |
 | Worksheets | Review recommended choices, add notes, apply decisions, and copy saved Markdown. |
-| Settings | Check setup and licensing, configure services and email notifications, choose a theme, and switch servers. |
+| Settings | Check setup and licensing, configure services and email notifications, choose System, Light or Dark, and switch servers. |
 
 See [setup and release instructions](docs/SETUP.md) and the [Blasto v5 service contract](spec/service.blastospec).
 

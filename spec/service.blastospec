@@ -85,6 +85,7 @@
     "licensing",
     "demo_mode",
     "theme_selection",
+    "theme_preference",
     "language_selection",
     "frozen_help_docs",
     "help_assistant"
@@ -96,6 +97,18 @@
       "severity": "must"
     }
   ],
+  "theme": {
+    "field": "theme_preference",
+    "values": ["system", "light", "dark"],
+    "default": "system",
+    "light": "06 Iridescent Horizon",
+    "dark": "03 Dusk Atelier",
+    "storage": "SharedPreferences theme_preference. A legacy theme key is read once and rewritten.",
+    "sync": "When signed in, GET and PUT /api/profile/theme. Apply the Core value only when synced is true. Keep the local choice in Demo Mode, signed-out use, older servers and unsynced responses.",
+    "tokens": "blastoinc/branding tokens/brand-tokens.json",
+    "radii": {"button": 11, "input": 10, "card": 16, "sheet": 20, "pill": 999},
+    "touch_target": 44
+  },
   "help": {
     "languages": ["en", "es"],
     "platform": "mobile",
@@ -114,7 +127,7 @@
     "transport": "Authenticated GET app-switcher, falling back to entitlements for 404, 405 or missing switcher. Preserve server order and render only validated grants. No model calls.",
     "cache": "Memory only per PulseClient origin and authenticated session. Refresh at authenticated workspace startup, on higher entitlement revisions and on resume at most once per minute. Retain grants on network errors and 5xx. Invalidate on logout or session replacement.",
     "suspension": "Authenticated HTTP 402 LICENSE_SUSPENDED clears grants, blocks navigation and shows renewal and sign-out. Require a fresh session after renewal.",
-    "presentation": "56dp phone bar with static mark up to one grant. Otherwise open a localized safe-area modal sheet with selected Pulse row and 56dp minimum rows.",
+    "presentation": "56dp phone bar with static mark up to one grant. Otherwise open a localized safe-area modal sheet with selected Pulse row and 56dp minimum rows. Use Concept 06 light and Concept 03 dark tokens, 20px sheet radius and accent-soft selection.",
     "handoff": "Receive blasto-pulse://open without changing session state. Probe the registered sibling scheme plus open without credentials. Launch externally or use an in-app browser at the validated HTTPS origin. HTTP loopback only for localhost and 127.0.0.1 with BLASTO_LOCAL_MODE=true.",
     "implementation": ["lib/app_switcher.dart", "lib/switcher_ui.dart", "lib/app.dart", "lib/server.dart", "lib/settings.dart", "pubspec.yaml", "assets/repo-icons/", "assets/fonts/", "ios/Runner/Info.plist", "android/app/src/main/AndroidManifest.xml"],
     "tests": ["test/app_switcher_test.dart", "test/core_sso_test.dart"]
@@ -397,6 +410,21 @@
       "path": "/api/license/status",
       "authenticated": true,
       "produces": "application/json"
+    },
+    {
+      "method": "GET",
+      "path": "/api/profile/theme",
+      "authenticated": true,
+      "produces": "application/json",
+      "fields": ["theme_preference", "synced"]
+    },
+    {
+      "method": "PUT",
+      "path": "/api/profile/theme",
+      "authenticated": true,
+      "produces": "application/json",
+      "body": {"theme_preference": "system|light|dark"},
+      "fields": ["theme_preference", "synced"]
     },
     {
       "method": "GET",

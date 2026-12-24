@@ -3,6 +3,7 @@ import 'date_format.dart';
 import 'help_docs.dart';
 import 'labels.dart';
 import 'server.dart';
+import 'theme.dart';
 
 class HelpEntry extends StatelessWidget {
   final PulseClient? client;
@@ -143,9 +144,7 @@ class _HelpTabsState extends State<_HelpTabs> {
     return Align(
         alignment: reply == null ? Alignment.centerRight : Alignment.centerLeft,
         child: Card(
-            color: reply == null
-                ? theme.colorScheme.primary.withValues(alpha: 0.12)
-                : null,
+            color: reply == null ? PulseTokens.of(context).accentSoft : null,
             child: Padding(
                 padding: const EdgeInsets.all(14),
                 child: Column(
