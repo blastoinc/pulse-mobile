@@ -1,0 +1,66 @@
+{
+  "version": 5,
+  "kind": "service",
+  "service": "pulse-mobile-car-voice",
+  "repo": "blastoinc/pulse-mobile",
+  "revision": 1,
+  "purpose": "Run Voice and Car Mode for CarPlay, Siri AppIntents and Android Auto in English and Spanish.",
+  "runtime": [
+    "Flutter 3.47.9",
+    "Dart 3.4"
+  ],
+  "compatibility": {
+    "policy": "additive-only",
+    "min_client_api_version": "1",
+    "supports_unupdated_clients": true,
+    "rules": [
+      "Keep Pulse API v1 field names, wire timestamps and worksheet option values.",
+      "Add optional fields only. Do not require a new request field without a default."
+    ]
+  },
+  "invariants": [
+    {
+      "id": "parity",
+      "rule": "Keep Apple CarPlay, Siri AppIntents, Android Auto and Voice and Car Mode in parity for research, rankings, risks and Vibe handoff.",
+      "severity": "must"
+    },
+    {
+      "id": "languages",
+      "rule": "Require English and Spanish prompts, shortcuts, labels and replies.",
+      "severity": "must"
+    },
+    {
+      "id": "reply-limit",
+      "rule": "Keep spoken replies within 220 characters and two sentences.",
+      "severity": "must"
+    },
+    {
+      "id": "demo-preview",
+      "rule": "Demo handoffs only preview. Live send immediately requests import of the top opportunity.",
+      "severity": "must"
+    },
+    {
+      "id": "workspace-isolation",
+      "rule": "Use the active phone workspace. After sign-out, show no prior results.",
+      "severity": "must"
+    },
+    {
+      "id": "channel",
+      "rule": "Use MethodChannel dev.blasto.pulse_mobile/car_voice with inbound command and template and outbound listen, speak, updateTemplate and stop.",
+      "severity": "must"
+    },
+    {
+      "id": "formal-spanish",
+      "rule": "Use formal usted in Spanish voice prompts and native fallbacks.",
+      "severity": "must"
+    }
+  ],
+  "provides": [],
+  "consumes": [],
+  "architecture": {
+    "boundaries": [
+      "Phone Voice and Car Mode owns the command engine.",
+      "Native CarPlay, Siri and Android Auto reuse that engine through the channel."
+    ]
+  }
+}

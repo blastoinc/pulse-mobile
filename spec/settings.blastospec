@@ -1,0 +1,95 @@
+{
+  "version": 5,
+  "kind": "service",
+  "service": "pulse-mobile-settings",
+  "repo": "blastoinc/pulse-mobile",
+  "revision": 1,
+  "purpose": "Show setup, license, connections, language, theme, Voice and Car Mode, Help, sign-out and server switch.",
+  "runtime": [
+    "Flutter 3.47.9",
+    "Dart 3.4"
+  ],
+  "compatibility": {
+    "policy": "additive-only",
+    "min_client_api_version": "1",
+    "supports_unupdated_clients": true,
+    "rules": [
+      "Keep Pulse API v1 field names, wire timestamps and worksheet option values.",
+      "Add optional fields only. Do not require a new request field without a default."
+    ]
+  },
+  "invariants": [
+    {
+      "id": "checklist",
+      "rule": "Show the setup checklist from Pulse walkthrough, or the demo checklist in Demo Mode.",
+      "severity": "must"
+    },
+    {
+      "id": "connections",
+      "rule": "Save Blasto Core URL, Blasto Vibe URL and email notifications through PATCH /api/settings.",
+      "severity": "must"
+    },
+    {
+      "id": "license-display",
+      "rule": "Show license status, source and a locale-formatted expiry when present.",
+      "severity": "must"
+    },
+    {
+      "id": "theme-persist",
+      "rule": "Persist theme as system, light or dark in SharedPreferences.",
+      "severity": "must"
+    },
+    {
+      "id": "language-sync",
+      "rule": "Save the language locally and PATCH preferred_language and locale to Pulse when signed in.",
+      "severity": "must"
+    },
+    {
+      "id": "sign-out-local",
+      "rule": "If the server is unreachable, local sign-out still completes.",
+      "severity": "must"
+    },
+    {
+      "id": "core-sign-out",
+      "rule": "With Core, Sign out of all Blasto apps ends the shared login. Switch server only leaves this app.",
+      "severity": "must"
+    }
+  ],
+  "provides": [],
+  "consumes": [
+    {
+      "service": "blasto-pulse",
+      "interface": "pulse.api",
+      "api_version": "1",
+      "required_capabilities": [
+        "licensing",
+        "email_notifications",
+        "theme_selection",
+        "language_selection"
+      ],
+      "required_endpoints": [
+        {
+          "method": "GET",
+          "path": "/api/setup/walkthrough"
+        },
+        {
+          "method": "GET",
+          "path": "/api/license/status"
+        },
+        {
+          "method": "GET",
+          "path": "/api/settings"
+        },
+        {
+          "method": "PATCH",
+          "path": "/api/settings"
+        },
+        {
+          "method": "POST",
+          "path": "/api/auth/logout"
+        }
+      ],
+      "fallback_behavior": "Demo Mode shows a local checklist and trial license and skips connection edits."
+    }
+  ]
+}

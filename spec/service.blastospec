@@ -1,420 +1,298 @@
 {
-  "schema_version": "5",
-  "contract": "Blasto v5",
+  "version": 5,
+  "kind": "service",
   "service": "blasto-pulse-mobile",
-  "name": "Blasto Pulse Mobile",
-  "owner": "Blasto Inc",
-  "repository": "blastoinc/pulse-mobile",
-  "origin": "https://pulse.blasto.dev",
-  "api_version": "1",
-  "runtime": "Flutter 3.47.9",
-  "platforms": {
-    "android": "dev.blasto.pulse_mobile",
-    "ios": "dev.blasto.pulseMobile"
-  },
-  "car_voice": {
-    "platforms": ["Apple CarPlay", "Siri AppIntents", "Android Auto"],
-    "languages": ["en", "es"],
-    "channel": "dev.blasto.pulse_mobile/car_voice",
-    "inbound": ["command", "template"],
-    "outbound": ["listen", "speak", "updateTemplate", "stop"],
-    "commands": ["listen", "research", "top", "risk", "send"],
-    "max_reply_characters": 220,
-    "max_reply_sentences": 2,
-    "session": "active phone workspace",
-    "fallback": "Cached opportunities or explicit Demo Mode. Demo handoffs only preview."
-  },
-  "authentication": [
-    "bearer",
-    "core_oidc_pkce"
+  "repo": "blastoinc/pulse-mobile",
+  "revision": 2,
+  "purpose": "Ship the Blasto Pulse Android and iOS client for Pulse API v1, Demo Mode, Core sign-in, Help and car voice.",
+  "runtime": [
+    "Flutter 3.47.9",
+    "Dart 3.4"
   ],
-  "core_sso": {
-    "contract": "identity_provider in blastoinc/core/spec/sso-broker.blasto.json",
-    "app": "pulse",
-    "client_id": "pulse-mobile",
-    "client_type": "public",
-    "redirect_uri": "blasto-pulse://auth/callback",
-    "post_logout_redirect_uri": "blasto-pulse://auth/callback",
-    "scope": "openid profile email",
-    "offered_when": "GET /api/auth/me or GET /api/auth/session returns sso_enabled true with sso_login_url /api/auth/sso/login on an HTTPS server",
-    "issuer": "HTTPS origin of the /authorize redirect from /api/auth/sso/login. Discovery must repeat it exactly and keep every endpoint on it.",
-    "flow": "System browser, Authorization Code, PKCE S256, state and nonce. Refuse callbacks with another state, an error or no single code.",
-    "tokens": "In memory only. The access token goes only to the Pulse server. Requests share one renewal per single-use refresh token.",
-    "sign_out": "POST /api/auth/logout, then open end_session_endpoint with id_token_hint. This ends the session in every Blasto app. Switch server only leaves this app.",
-    "ended_elsewhere": "Return to sign-in when Core refuses a renewal",
-    "fallback": "Email and password sign-in stays available with and without Core"
+  "compatibility": {
+    "policy": "additive-only",
+    "min_client_api_version": "1",
+    "supports_unupdated_clients": true,
+    "rules": [
+      "Stay aligned with blastoinc/pulse API v1 JSON endpoints and worksheet Markdown export.",
+      "Keep optional additive locale and preferred_language fields.",
+      "Preserve wire timestamps and original worksheet option values."
+    ]
   },
-  "parity": {
-    "repository": "blastoinc/pulse",
-    "target": "all JSON endpoints and worksheet export",
-    "api_version": "1"
-  },
-  "dependencies": [
-    {
-      "service": "blasto-pulse",
-      "origin": "https://pulse.blasto.dev",
-      "fallback": "Demo Mode"
-    },
-    {
-      "service": "blasto-core",
-      "paths": ["/.well-known/openid-configuration", "/authorize", "/token", "/logout"],
-      "contract": "core_sso",
-      "fallback": "Email and password sign-in",
-      "optional": true
-    }
-  ],
-  "capabilities": [
-    "car_voice",
-    "core_sso",
-    "workspace_isolation",
-    "project_sharing",
-    "password_reset",
-    "pain_mining",
-    "willingness_to_pay",
-    "incumbent_weakness",
-    "workflow_bottlenecks",
-    "regulatory_shifts",
-    "offline_research",
-    "pulse_score",
-    "stress_test",
-    "clarifying_prompts",
-    "planning_worksheets",
-    "markdown_export",
-    "vibe_handoff",
-    "email_notifications",
-    "licensing",
-    "demo_mode",
-    "theme_selection",
-    "language_selection",
-    "frozen_help_docs",
-    "help_assistant"
-  ],
   "invariants": [
     {
       "id": "compiled-only-distribution",
       "rule": "Customer builds are Flutter release builds (flutter build with --release). Ship only compiled output: no source checkout, raw source, source maps, tests or specs. A release must not ship if its artifact includes source files or source maps. Keep installation easy.",
       "severity": "must"
+    },
+    {
+      "id": "invite-code-setup-register",
+      "rule": "Require a trimmed invite_code only for initial setup and registration. Pulse handles redemption. Keep sign-in unchanged. Keep invite codes in memory only.",
+      "severity": "must"
+    },
+    {
+      "id": "waitlist-public",
+      "rule": "Send public waitlist requests to /api/v1/waitlist with source pulse-mobile and no bearer token.",
+      "severity": "must"
+    },
+    {
+      "id": "credentials-memory",
+      "rule": "Keep credentials out of logs, preferences and fixtures. Bearer tokens and Core tokens stay in memory.",
+      "severity": "must"
+    },
+    {
+      "id": "demo-offline-tabs",
+      "rule": "Keep the four workspace tabs usable in Demo Mode without network access. Preserve preview-only demo handoffs and workspace isolation.",
+      "severity": "must"
+    },
+    {
+      "id": "car-voice-parity",
+      "rule": "Keep Apple CarPlay, Siri AppIntents, Android Auto and Voice and Car Mode in parity. Require English and Spanish. Keep replies within 220 characters and two sentences.",
+      "severity": "must"
+    },
+    {
+      "id": "core-sso-optional",
+      "rule": "Offer Blasto Core sign-in only when the server reports sso_enabled. Use the system browser, PKCE S256 and blasto-pulse://auth/callback. Keep password sign-in working with and without Core.",
+      "severity": "must"
     }
   ],
-  "help": {
-    "languages": ["en", "es"],
-    "platform": "mobile",
-    "page": "help/assistant",
-    "article_ids": ["start", "core", "signals", "worksheets", "apps", "support"],
-    "session": "In memory per Help route, workspace and language",
-    "fallback": "Bundled articles and keyword excerpts for offline, incompatible servers, signed-out and Demo Mode"
-  },
-  "endpoints": [
+  "provides": [],
+  "consumes": [
     {
-      "method": "GET",
-      "path": "/api/help/docs",
-      "authenticated": true,
-      "produces": "application/json",
-      "service": "pulse",
-      "fields": [
-        "ok",
-        "api_version",
-        "service",
-        "language",
-        "app_version",
-        "categories",
-        "articles"
+      "service": "blasto-pulse",
+      "interface": "pulse.api",
+      "api_version": "1",
+      "required_capabilities": [
+        "pulse_score",
+        "planning_worksheets",
+        "markdown_export",
+        "vibe_handoff",
+        "help_assistant",
+        "licensing",
+        "demo_mode"
       ],
-      "query": {
-        "lang": "en|es (optional)"
-      },
-      "article_fields": [
-        "id",
-        "title",
-        "category",
-        "summary",
-        "body",
-        "keywords"
+      "required_endpoints": [
+        {
+          "method": "GET",
+          "path": "/api/help/docs"
+        },
+        {
+          "method": "POST",
+          "path": "/api/help/ask"
+        },
+        {
+          "method": "GET",
+          "path": "/api/health"
+        },
+        {
+          "method": "GET",
+          "path": "/api/capabilities"
+        },
+        {
+          "method": "POST",
+          "path": "/api/v1/waitlist",
+          "required_request_fields": [
+            "name",
+            "email"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/api/auth/setup",
+          "required_request_fields": [
+            "email",
+            "password",
+            "invite_code"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/api/auth/register",
+          "required_request_fields": [
+            "email",
+            "password",
+            "invite_code"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/api/auth/login"
+        },
+        {
+          "method": "POST",
+          "path": "/api/auth/forgot-password"
+        },
+        {
+          "method": "POST",
+          "path": "/api/auth/reset-password"
+        },
+        {
+          "method": "POST",
+          "path": "/api/auth/logout"
+        },
+        {
+          "method": "GET",
+          "path": "/api/auth/me"
+        },
+        {
+          "method": "GET",
+          "path": "/api/auth/session"
+        },
+        {
+          "method": "GET",
+          "path": "/api/auth/sso/login"
+        },
+        {
+          "method": "GET",
+          "path": "/api/setup/walkthrough"
+        },
+        {
+          "method": "GET",
+          "path": "/api/research/runs"
+        },
+        {
+          "method": "POST",
+          "path": "/api/research/runs"
+        },
+        {
+          "method": "GET",
+          "path": "/api/research/runs/{id}"
+        },
+        {
+          "method": "POST",
+          "path": "/api/research/runs/{id}/stress-test"
+        },
+        {
+          "method": "GET",
+          "path": "/api/opportunities"
+        },
+        {
+          "method": "POST",
+          "path": "/api/opportunities"
+        },
+        {
+          "method": "GET",
+          "path": "/api/opportunities/{id}"
+        },
+        {
+          "method": "PATCH",
+          "path": "/api/opportunities/{id}"
+        },
+        {
+          "method": "DELETE",
+          "path": "/api/opportunities/{id}"
+        },
+        {
+          "method": "POST",
+          "path": "/api/opportunities/{id}/stress-test"
+        },
+        {
+          "method": "POST",
+          "path": "/api/opportunities/{id}/send-to-vibe"
+        },
+        {
+          "method": "GET",
+          "path": "/api/worksheets"
+        },
+        {
+          "method": "POST",
+          "path": "/api/worksheets"
+        },
+        {
+          "method": "GET",
+          "path": "/api/worksheets/{id}"
+        },
+        {
+          "method": "PATCH",
+          "path": "/api/worksheets/{id}"
+        },
+        {
+          "method": "GET",
+          "path": "/api/worksheets/{id}/export"
+        },
+        {
+          "method": "GET",
+          "path": "/api/projects/{id}/shares"
+        },
+        {
+          "method": "POST",
+          "path": "/api/projects/{id}/shares"
+        },
+        {
+          "method": "GET",
+          "path": "/api/license/status"
+        },
+        {
+          "method": "GET",
+          "path": "/api/settings"
+        },
+        {
+          "method": "PATCH",
+          "path": "/api/settings"
+        }
       ],
-      "app_version": "2026-12-22"
+      "fallback_behavior": "Demo Mode explores a local logistics workspace without a server."
     },
     {
-      "method": "POST",
-      "path": "/api/help/ask",
-      "authenticated": true,
-      "produces": "application/json",
-      "service": "pulse",
-      "fields": [
-        "ok",
-        "api_version",
-        "service",
-        "language",
-        "product",
-        "answer",
-        "citations",
-        "ai_configured",
-        "provider",
-        "model"
+      "service": "blasto-core",
+      "interface": "core.oidc",
+      "api_version": "1",
+      "required_capabilities": [
+        "openid",
+        "pkce_s256"
       ],
-      "body": {
-        "messages": "1–24 user or assistant messages with 1–4000 trimmed characters each, ending with user"
-      },
-      "optional_body": {
-        "language": "en|es",
-        "platform": "web|mobile|desktop",
-        "page": "string"
-      },
-      "citation_fields": [
-        "id",
-        "title",
-        "category"
+      "required_endpoints": [
+        {
+          "method": "GET",
+          "path": "/.well-known/openid-configuration"
+        },
+        {
+          "method": "GET",
+          "path": "/authorize"
+        },
+        {
+          "method": "POST",
+          "path": "/token"
+        },
+        {
+          "method": "GET",
+          "path": "/logout"
+        }
       ],
-      "fallback": "ai_configured false, provider and model null"
-    },
-    {
-      "method": "GET",
-      "path": "/api/health",
-      "authenticated": false,
-      "produces": "application/json"
-    },
-    {
-      "method": "GET",
-      "path": "/api/capabilities",
-      "authenticated": false,
-      "produces": "application/json"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/waitlist",
-      "authenticated": false,
-      "required_fields": ["name", "email"],
-      "optional_fields": ["company", "use_case", "language", "source"],
-      "source": "pulse-mobile",
-      "produces": "application/json"
-    },
-    {
-      "method": "POST",
-      "required_fields": ["email", "password", "invite_code"],
-      "path": "/api/auth/setup",
-      "authenticated": false,
-      "produces": "application/json"
-    },
-    {
-      "method": "POST",
-      "required_fields": ["email", "password", "invite_code"],
-      "path": "/api/auth/register",
-      "authenticated": false,
-      "produces": "application/json"
-    },
-    {
-      "method": "POST",
-      "path": "/api/auth/login",
-      "authenticated": false,
-      "produces": "application/json"
-    },
-    {
-      "method": "POST",
-      "path": "/api/auth/forgot-password",
-      "authenticated": false,
-      "produces": "application/json"
-    },
-    {
-      "method": "POST",
-      "path": "/api/auth/reset-password",
-      "authenticated": false,
-      "produces": "application/json"
-    },
-    {
-      "method": "POST",
-      "path": "/api/auth/logout",
-      "authenticated": false,
-      "produces": "application/json"
-    },
-    {
-      "method": "GET",
-      "path": "/api/auth/me",
-      "authenticated": true,
-      "produces": "application/json",
-      "optional_fields": ["sso_enabled", "sso_login_url"]
-    },
-    {
-      "method": "GET",
-      "path": "/api/auth/session",
-      "authenticated": false,
-      "produces": "application/json",
-      "fields": ["sso_enabled", "sso_login_url"],
-      "optional": true
-    },
-    {
-      "method": "GET",
-      "path": "/api/auth/sso/login",
-      "authenticated": false,
-      "requires": "sso_enabled",
-      "produces": "302 to Core /authorize"
-    },
-    {
-      "method": "GET",
-      "path": "/api/setup/walkthrough",
-      "authenticated": true,
-      "produces": "application/json"
-    },
-    {
-      "method": "GET",
-      "path": "/api/research/runs",
-      "authenticated": true,
-      "produces": "application/json"
-    },
-    {
-      "method": "POST",
-      "path": "/api/research/runs",
-      "authenticated": true,
-      "produces": "application/json"
-    },
-    {
-      "method": "GET",
-      "path": "/api/research/runs/:id",
-      "authenticated": true,
-      "produces": "application/json"
-    },
-    {
-      "method": "POST",
-      "path": "/api/research/runs/:id/stress-test",
-      "authenticated": true,
-      "produces": "application/json"
-    },
-    {
-      "method": "GET",
-      "path": "/api/opportunities",
-      "authenticated": true,
-      "produces": "application/json"
-    },
-    {
-      "method": "POST",
-      "path": "/api/opportunities",
-      "authenticated": true,
-      "produces": "application/json"
-    },
-    {
-      "method": "GET",
-      "path": "/api/opportunities/:id",
-      "authenticated": true,
-      "produces": "application/json"
-    },
-    {
-      "method": "PATCH",
-      "path": "/api/opportunities/:id",
-      "authenticated": true,
-      "produces": "application/json"
-    },
-    {
-      "method": "DELETE",
-      "path": "/api/opportunities/:id",
-      "authenticated": true,
-      "produces": "application/json"
-    },
-    {
-      "method": "POST",
-      "path": "/api/opportunities/:id/stress-test",
-      "authenticated": true,
-      "produces": "application/json"
-    },
-    {
-      "method": "POST",
-      "path": "/api/opportunities/:id/send-to-vibe",
-      "authenticated": true,
-      "produces": "application/json"
-    },
-    {
-      "method": "GET",
-      "path": "/api/worksheets",
-      "authenticated": true,
-      "produces": "application/json"
-    },
-    {
-      "method": "POST",
-      "path": "/api/worksheets",
-      "authenticated": true,
-      "produces": "application/json"
-    },
-    {
-      "method": "GET",
-      "path": "/api/worksheets/:id",
-      "authenticated": true,
-      "produces": "application/json"
-    },
-    {
-      "method": "PATCH",
-      "path": "/api/worksheets/:id",
-      "authenticated": true,
-      "produces": "application/json"
-    },
-    {
-      "method": "GET",
-      "path": "/api/worksheets/:id/export",
-      "authenticated": true,
-      "produces": "text/markdown"
-    },
-    {
-      "method": "GET",
-      "path": "/api/projects/:id/shares",
-      "authenticated": true,
-      "produces": "application/json"
-    },
-    {
-      "method": "POST",
-      "path": "/api/projects/:id/shares",
-      "authenticated": true,
-      "produces": "application/json"
-    },
-    {
-      "method": "GET",
-      "path": "/api/license/status",
-      "authenticated": true,
-      "produces": "application/json"
-    },
-    {
-      "method": "GET",
-      "path": "/api/settings",
-      "authenticated": true,
-      "produces": "application/json"
-    },
-    {
-      "method": "PATCH",
-      "path": "/api/settings",
-      "authenticated": true,
-      "produces": "application/json"
+      "fallback_behavior": "Email and password sign-in stays available with and without Core."
     }
   ],
-  "i18n": {
-    "spec": "i18n.blastospec",
-    "version": 5,
-    "supported_languages": [
-      "en",
-      "es"
+  "architecture": {
+    "boundaries": [
+      "lib/domain.dart owns data and scoring.",
+      "lib/server.dart owns transport and preferences.",
+      "lib/workspace.dart owns live and demo state.",
+      "Android identifier dev.blasto.pulse_mobile. iOS identifier dev.blasto.pulseMobile.",
+      "Default origin https://pulse.blasto.dev. Customer builds follow compiled-only-distribution.",
+      "Car voice channel dev.blasto.pulse_mobile/car_voice. Help article IDs start, core, signals, worksheets, apps, support.",
+      "Core SSO client pulse-mobile, redirect blasto-pulse://auth/callback, tokens in memory only."
     ],
-    "default_language": "en",
-    "intl_locales": {
-      "en": "en-US",
-      "es": "es-ES"
+    "auth": {
+      "mechanisms": [
+        "bearer",
+        "core_oidc_pkce"
+      ],
+      "rbac_scopes": [],
+      "mfa_methods": [],
+      "invariants": [
+        "Offer Core sign-in only when Pulse reports sso_enabled on HTTPS.",
+        "Use the system browser, PKCE S256, state and nonce.",
+        "Keep Core tokens in memory and send the access token only to Pulse.",
+        "Sign-out ends the Core session in every Blasto app. Switch server only leaves this app.",
+        "Keep password sign-in working with and without Core."
+      ]
     },
-    "invariants": [
-      "Localize all user-facing strings including Demo Mode. No hardcoded UI copy.",
-      "Use formal usted in all Spanish copy, including Help, voice prompts and native fallbacks. Reserve em dashes for empty values.",
-      "Require 100% key and placeholder parity, no empty messages and resolution of every referenced key in both languages.",
-      "Normalize BCP-47 primary subtags. Prefer the explicit device or account choice, then negotiate device locales or Accept-Language by descending q and original order, excluding q=0. Fall back to en.",
-      "Use lib/date_format.dart and intl DateFormat for locale-aware English and Spanish dates and times. No hardcoded English-only dates, times, month names or raw ISO display.",
-      "Preserve calendar dates and wall times across time zones. Display instants in local time.",
-      "Keep API v1 backward-compatible with optional additive locale and preferred_language fields. Preserve wire timestamps and original worksheet option values."
-    ],
-    "sync": {
-      "read": [
-        "user.preferred_language",
-        "user.locale",
-        "settings.preferred_language",
-        "settings.locale"
-      ],
-      "write": "PATCH /api/settings",
-      "optional_fields": [
-        "preferred_language",
-        "locale"
-      ],
-      "system_default": "Follow the device locally and send its resolved language on selection.",
-      "transport": "Send Accept-Language to Pulse. Pulse forwards locale to Core for research."
+    "client_parity": {
+      "counterpart_repo": "blastoinc/pulse",
+      "rules": [
+        "Call all JSON endpoints and worksheet export listed for Pulse API v1.",
+        "Keep module contracts in spec/ aligned with this service contract."
+      ]
     }
   }
 }

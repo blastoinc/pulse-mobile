@@ -1,0 +1,91 @@
+{
+  "version": 5,
+  "kind": "service",
+  "service": "pulse-mobile-worksheets",
+  "repo": "blastoinc/pulse-mobile",
+  "revision": 1,
+  "purpose": "Review planning worksheets, apply decisions, and preview saved Markdown.",
+  "runtime": [
+    "Flutter 3.47.9",
+    "Dart 3.4"
+  ],
+  "compatibility": {
+    "policy": "additive-only",
+    "min_client_api_version": "1",
+    "supports_unupdated_clients": true,
+    "rules": [
+      "Keep Pulse API v1 field names, wire timestamps and worksheet option values.",
+      "Add optional fields only. Do not require a new request field without a default."
+    ]
+  },
+  "invariants": [
+    {
+      "id": "apply-all",
+      "rule": "Apply Decisions saves every selection and note together.",
+      "severity": "must"
+    },
+    {
+      "id": "complete-rule",
+      "rule": "A selection or a nonblank note completes a section. Recommended defaults alone do not.",
+      "severity": "must"
+    },
+    {
+      "id": "export-saved",
+      "rule": "Export Markdown previews the last saved version. Live export reads GET /api/worksheets/{id}/export.",
+      "severity": "must"
+    },
+    {
+      "id": "jump-sections",
+      "rule": "Let the person jump between worksheet sections.",
+      "severity": "must"
+    },
+    {
+      "id": "preserve-options",
+      "rule": "Keep original worksheet option values on the wire. Localize labels for display only.",
+      "severity": "must"
+    },
+    {
+      "id": "empty-state",
+      "rule": "When no worksheet exists, tell the person to open an opportunity and create a plan.",
+      "severity": "must"
+    }
+  ],
+  "provides": [],
+  "consumes": [
+    {
+      "service": "blasto-pulse",
+      "interface": "pulse.api",
+      "api_version": "1",
+      "required_capabilities": [
+        "planning_worksheets",
+        "markdown_export"
+      ],
+      "required_endpoints": [
+        {
+          "method": "GET",
+          "path": "/api/worksheets"
+        },
+        {
+          "method": "POST",
+          "path": "/api/worksheets",
+          "required_request_fields": [
+            "opportunity_id"
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/api/worksheets/{id}"
+        },
+        {
+          "method": "PATCH",
+          "path": "/api/worksheets/{id}"
+        },
+        {
+          "method": "GET",
+          "path": "/api/worksheets/{id}/export"
+        }
+      ],
+      "fallback_behavior": "Demo Mode builds a local worksheet and Markdown preview."
+    }
+  ]
+}

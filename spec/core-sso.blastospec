@@ -1,0 +1,121 @@
+{
+  "version": 5,
+  "kind": "service",
+  "service": "pulse-mobile-core-sso",
+  "repo": "blastoinc/pulse-mobile",
+  "revision": 1,
+  "purpose": "Sign in with Blasto Core through the system browser, PKCE S256 and blasto-pulse://auth/callback.",
+  "runtime": [
+    "Flutter 3.47.9",
+    "Dart 3.4"
+  ],
+  "compatibility": {
+    "policy": "additive-only",
+    "min_client_api_version": "1",
+    "supports_unupdated_clients": true,
+    "rules": [
+      "Keep Pulse API v1 field names, wire timestamps and worksheet option values.",
+      "Add optional fields only. Do not require a new request field without a default."
+    ]
+  },
+  "invariants": [
+    {
+      "id": "offer-when-enabled",
+      "rule": "Offer Core sign-in only when Pulse reports sso_enabled true and sso_login_url /api/auth/sso/login on HTTPS.",
+      "severity": "must"
+    },
+    {
+      "id": "pkce-s256",
+      "rule": "Use Authorization Code with PKCE S256, state and nonce. Refuse a callback with another state, an error or no single code.",
+      "severity": "must"
+    },
+    {
+      "id": "tokens-memory",
+      "rule": "Keep Core tokens in memory. Send the access token only to the Pulse server.",
+      "severity": "must"
+    },
+    {
+      "id": "shared-refresh",
+      "rule": "Share one renewal per single-use refresh token. Return to sign-in when Core refuses a renewal.",
+      "severity": "must"
+    },
+    {
+      "id": "sign-out-everywhere",
+      "rule": "Sign out of all Blasto apps posts Pulse logout, then opens the Core end-session page.",
+      "severity": "must"
+    },
+    {
+      "id": "switch-server",
+      "rule": "Switch server leaves this app only and keeps the Core login of other Blasto apps.",
+      "severity": "must"
+    },
+    {
+      "id": "password-fallback",
+      "rule": "Keep email and password sign-in working with and without Core.",
+      "severity": "must"
+    },
+    {
+      "id": "redirect-declared",
+      "rule": "Declare blasto-pulse://auth/callback in Info.plist and AndroidManifest.xml.",
+      "severity": "must"
+    }
+  ],
+  "provides": [],
+  "consumes": [
+    {
+      "service": "blasto-pulse",
+      "interface": "pulse.api",
+      "api_version": "1",
+      "required_capabilities": [
+        "core_sso"
+      ],
+      "required_endpoints": [
+        {
+          "method": "GET",
+          "path": "/api/auth/me"
+        },
+        {
+          "method": "GET",
+          "path": "/api/auth/session"
+        },
+        {
+          "method": "GET",
+          "path": "/api/auth/sso/login"
+        },
+        {
+          "method": "POST",
+          "path": "/api/auth/logout"
+        }
+      ],
+      "fallback_behavior": "Hide Core sign-in and keep email and password sign-in."
+    },
+    {
+      "service": "blasto-core",
+      "interface": "core.oidc",
+      "api_version": "1",
+      "required_capabilities": [
+        "openid",
+        "pkce_s256"
+      ],
+      "required_endpoints": [
+        {
+          "method": "GET",
+          "path": "/.well-known/openid-configuration"
+        },
+        {
+          "method": "GET",
+          "path": "/authorize"
+        },
+        {
+          "method": "POST",
+          "path": "/token"
+        },
+        {
+          "method": "GET",
+          "path": "/logout"
+        }
+      ],
+      "fallback_behavior": "Keep email and password sign-in when Core is unavailable."
+    }
+  ]
+}

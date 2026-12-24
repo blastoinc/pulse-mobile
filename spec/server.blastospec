@@ -1,0 +1,188 @@
+{
+  "version": 5,
+  "kind": "service",
+  "service": "pulse-mobile-server",
+  "repo": "blastoinc/pulse-mobile",
+  "revision": 1,
+  "purpose": "Call Pulse API v1, store the last server URL, theme and language, and keep credentials out of logs.",
+  "runtime": [
+    "Flutter 3.47.9",
+    "Dart 3.4"
+  ],
+  "compatibility": {
+    "policy": "additive-only",
+    "min_client_api_version": "1",
+    "supports_unupdated_clients": true,
+    "rules": [
+      "Keep Pulse API v1 field names, wire timestamps and worksheet option values.",
+      "Add optional fields only. Do not require a new request field without a default."
+    ]
+  },
+  "invariants": [
+    {
+      "id": "api-version",
+      "rule": "Require api_version 1 on JSON responses. Reject any other version.",
+      "severity": "must"
+    },
+    {
+      "id": "accept-language",
+      "rule": "Send Accept-Language with the active language on every Pulse request.",
+      "severity": "must"
+    },
+    {
+      "id": "bearer-memory",
+      "rule": "Keep Pulse bearer tokens in memory. Persist only the server URL, theme and language choice.",
+      "severity": "must"
+    },
+    {
+      "id": "no-secrets-logs",
+      "rule": "Keep credentials out of logs, preferences and fixtures.",
+      "severity": "must"
+    },
+    {
+      "id": "waitlist-no-bearer",
+      "rule": "Do not attach a bearer token or Core session to POST /api/v1/waitlist.",
+      "severity": "must"
+    },
+    {
+      "id": "timeout",
+      "rule": "Time out Pulse requests after 90 seconds. Help docs time out after 8 seconds and Help ask after 30.",
+      "severity": "must"
+    },
+    {
+      "id": "markdown-export",
+      "rule": "Read worksheet export as Markdown text. Do not require a JSON envelope for that path.",
+      "severity": "must"
+    }
+  ],
+  "provides": [],
+  "consumes": [
+    {
+      "service": "blasto-pulse",
+      "interface": "pulse.api",
+      "api_version": "1",
+      "required_capabilities": [
+        "pulse_score",
+        "planning_worksheets",
+        "markdown_export",
+        "vibe_handoff"
+      ],
+      "required_endpoints": [
+        {
+          "method": "GET",
+          "path": "/api/health"
+        },
+        {
+          "method": "GET",
+          "path": "/api/capabilities"
+        },
+        {
+          "method": "GET",
+          "path": "/api/research/runs"
+        },
+        {
+          "method": "POST",
+          "path": "/api/research/runs"
+        },
+        {
+          "method": "GET",
+          "path": "/api/research/runs/{id}"
+        },
+        {
+          "method": "POST",
+          "path": "/api/research/runs/{id}/stress-test"
+        },
+        {
+          "method": "GET",
+          "path": "/api/opportunities"
+        },
+        {
+          "method": "POST",
+          "path": "/api/opportunities"
+        },
+        {
+          "method": "GET",
+          "path": "/api/opportunities/{id}"
+        },
+        {
+          "method": "PATCH",
+          "path": "/api/opportunities/{id}"
+        },
+        {
+          "method": "DELETE",
+          "path": "/api/opportunities/{id}"
+        },
+        {
+          "method": "POST",
+          "path": "/api/opportunities/{id}/stress-test"
+        },
+        {
+          "method": "POST",
+          "path": "/api/opportunities/{id}/send-to-vibe"
+        },
+        {
+          "method": "GET",
+          "path": "/api/worksheets"
+        },
+        {
+          "method": "POST",
+          "path": "/api/worksheets"
+        },
+        {
+          "method": "GET",
+          "path": "/api/worksheets/{id}"
+        },
+        {
+          "method": "PATCH",
+          "path": "/api/worksheets/{id}"
+        },
+        {
+          "method": "GET",
+          "path": "/api/worksheets/{id}/export"
+        },
+        {
+          "method": "GET",
+          "path": "/api/projects/{id}/shares"
+        },
+        {
+          "method": "POST",
+          "path": "/api/projects/{id}/shares"
+        },
+        {
+          "method": "GET",
+          "path": "/api/license/status"
+        },
+        {
+          "method": "GET",
+          "path": "/api/settings"
+        },
+        {
+          "method": "PATCH",
+          "path": "/api/settings"
+        },
+        {
+          "method": "GET",
+          "path": "/api/setup/walkthrough"
+        },
+        {
+          "method": "GET",
+          "path": "/api/help/docs"
+        },
+        {
+          "method": "POST",
+          "path": "/api/help/ask"
+        }
+      ],
+      "fallback_behavior": "Show a localized failure. Demo Mode does not call the server."
+    }
+  ],
+  "architecture": {
+    "client_parity": {
+      "counterpart_repo": "blastoinc/pulse",
+      "rules": [
+        "Stay aligned with blastoinc/pulse API v1.",
+        "Prefix client paths with /api except the stored origin."
+      ]
+    }
+  }
+}

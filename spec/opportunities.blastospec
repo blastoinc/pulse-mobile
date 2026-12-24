@@ -1,0 +1,115 @@
+{
+  "version": 5,
+  "kind": "service",
+  "service": "pulse-mobile-opportunities",
+  "repo": "blastoinc/pulse-mobile",
+  "revision": 1,
+  "purpose": "Search, filter, inspect, score, stress-test, share and hand off Pulse opportunities.",
+  "runtime": [
+    "Flutter 3.47.9",
+    "Dart 3.4"
+  ],
+  "compatibility": {
+    "policy": "additive-only",
+    "min_client_api_version": "1",
+    "supports_unupdated_clients": true,
+    "rules": [
+      "Keep Pulse API v1 field names, wire timestamps and worksheet option values.",
+      "Add optional fields only. Do not require a new request field without a default."
+    ]
+  },
+  "invariants": [
+    {
+      "id": "local-search",
+      "rule": "Search and filter the accessible opportunity list on the device.",
+      "severity": "must"
+    },
+    {
+      "id": "filters",
+      "rule": "Support All, Saved, 80+ and Tested filters. Saved uses the saved tag. 80+ uses Pulse Score.",
+      "severity": "must"
+    },
+    {
+      "id": "five-signals",
+      "rule": "Show pain, frequency, willingness to pay, market gap and build feasibility with the Pulse Score.",
+      "severity": "must"
+    },
+    {
+      "id": "stress-again",
+      "rule": "Opportunity updates clear the stress test. Run Devil's Advocate again after editing.",
+      "severity": "must"
+    },
+    {
+      "id": "share-teammates",
+      "rule": "Share projects only with existing teammates.",
+      "severity": "must"
+    },
+    {
+      "id": "vibe-immediate",
+      "rule": "Send to Blasto Vibe immediately requests import. If Vibe is unset, preview the brief or JSON bundle.",
+      "severity": "must"
+    },
+    {
+      "id": "required-edit",
+      "rule": "Require nonblank title, problem and target customer when adding or editing an opportunity.",
+      "severity": "must"
+    }
+  ],
+  "provides": [],
+  "consumes": [
+    {
+      "service": "blasto-pulse",
+      "interface": "pulse.api",
+      "api_version": "1",
+      "required_capabilities": [
+        "pulse_score",
+        "stress_test",
+        "project_sharing",
+        "vibe_handoff"
+      ],
+      "required_endpoints": [
+        {
+          "method": "GET",
+          "path": "/api/opportunities"
+        },
+        {
+          "method": "POST",
+          "path": "/api/opportunities"
+        },
+        {
+          "method": "GET",
+          "path": "/api/opportunities/{id}"
+        },
+        {
+          "method": "PATCH",
+          "path": "/api/opportunities/{id}"
+        },
+        {
+          "method": "DELETE",
+          "path": "/api/opportunities/{id}"
+        },
+        {
+          "method": "POST",
+          "path": "/api/opportunities/{id}/stress-test"
+        },
+        {
+          "method": "POST",
+          "path": "/api/opportunities/{id}/send-to-vibe"
+        },
+        {
+          "method": "GET",
+          "path": "/api/projects/{id}/shares"
+        },
+        {
+          "method": "POST",
+          "path": "/api/projects/{id}/shares"
+        },
+        {
+          "method": "POST",
+          "path": "/api/worksheets"
+        }
+      ],
+      "fallback_behavior": "Demo Mode edits stay in the local workspace until it is left."
+    }
+  ]
+}

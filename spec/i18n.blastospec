@@ -1,24 +1,104 @@
 {
   "version": 5,
-  "contract": "Blasto v5",
-  "supported_languages": ["en", "es"],
-  "default_language": "en",
-  "intl_locales": { "en": "en-US", "es": "es-ES" },
-  "catalogs": "lib/l10n/app_{language}.arb",
-  "invariants": [
-    "Localize all user-facing strings including Demo Mode. No hardcoded UI copy.",
-    "Use formal usted in all Spanish copy, including Help, voice prompts and native fallbacks. Reserve em dashes for empty values.",
-    "Require 100% key and placeholder parity, no empty messages and resolution of every referenced key in both languages.",
-    "Normalize BCP-47 primary subtags. Prefer the explicit device or account choice, then negotiate device locales or Accept-Language by descending q and original order, excluding q=0. Fall back to en.",
-    "Use lib/date_format.dart and intl DateFormat for locale-aware English and Spanish dates and times. No hardcoded English-only dates, times, month names or raw ISO display.",
-    "Preserve calendar dates and wall times across time zones. Display instants in local time.",
-    "Keep API v1 backward-compatible with optional additive locale and preferred_language fields. Preserve wire timestamps and original worksheet option values."
+  "kind": "service",
+  "service": "pulse-mobile-i18n",
+  "repo": "blastoinc/pulse-mobile",
+  "revision": 2,
+  "purpose": "Localize Blasto Pulse Mobile in English and Spanish with formal usted, locale-aware dates and additive language sync.",
+  "runtime": [
+    "Flutter 3.47.9",
+    "Dart 3.4"
   ],
-  "sync": {
-    "read": ["user.preferred_language", "user.locale", "settings.preferred_language", "settings.locale"],
-    "write": "PATCH /api/settings",
-    "optional_fields": ["preferred_language", "locale"],
-    "system_default": "Follow the device locally and send its resolved language on selection.",
-    "transport": "Send Accept-Language to Pulse. Pulse forwards locale to Core for research."
-  }
+  "compatibility": {
+    "policy": "additive-only",
+    "min_client_api_version": "1",
+    "supports_unupdated_clients": true,
+    "rules": [
+      "Keep API v1 backward-compatible with optional additive locale and preferred_language fields.",
+      "Catalogs live at lib/l10n/app_en.arb and lib/l10n/app_es.arb. Default language is en.",
+      "Use intl locales en-US and es-ES."
+    ]
+  },
+  "invariants": [
+    {
+      "id": "i18n-rule-1",
+      "rule": "Localize all user-facing strings including Demo Mode. No hardcoded UI copy.",
+      "severity": "must"
+    },
+    {
+      "id": "i18n-rule-2",
+      "rule": "Use formal usted in all Spanish copy, including Help, voice prompts and native fallbacks. Reserve em dashes for empty values.",
+      "severity": "must"
+    },
+    {
+      "id": "i18n-rule-3",
+      "rule": "Require 100% key and placeholder parity, no empty messages and resolution of every referenced key in both languages.",
+      "severity": "must"
+    },
+    {
+      "id": "i18n-rule-4",
+      "rule": "Normalize BCP-47 primary subtags. Prefer the explicit device or account choice, then negotiate device locales or Accept-Language by descending q and original order, excluding q=0. Fall back to en.",
+      "severity": "must"
+    },
+    {
+      "id": "i18n-rule-5",
+      "rule": "Use lib/date_format.dart and intl DateFormat for locale-aware English and Spanish dates and times. No hardcoded English-only dates, times, month names or raw ISO display.",
+      "severity": "must"
+    },
+    {
+      "id": "i18n-rule-6",
+      "rule": "Preserve calendar dates and wall times across time zones. Display instants in local time.",
+      "severity": "must"
+    },
+    {
+      "id": "i18n-rule-7",
+      "rule": "Keep API v1 backward-compatible with optional additive locale and preferred_language fields. Preserve wire timestamps and original worksheet option values.",
+      "severity": "must"
+    },
+    {
+      "id": "i18n-sync-read",
+      "rule": "Read language from user.preferred_language, user.locale, settings.preferred_language and settings.locale.",
+      "severity": "must"
+    },
+    {
+      "id": "i18n-sync-write",
+      "rule": "Write preferred_language and locale through PATCH /api/settings. Follow the device locally and send its resolved language on selection.",
+      "severity": "must"
+    },
+    {
+      "id": "i18n-transport",
+      "rule": "Send Accept-Language to Pulse. Pulse forwards locale to Core for research.",
+      "severity": "must"
+    }
+  ],
+  "provides": [],
+  "consumes": [
+    {
+      "service": "blasto-pulse",
+      "interface": "pulse.api",
+      "api_version": "1",
+      "required_capabilities": [
+        "language_selection"
+      ],
+      "required_endpoints": [
+        {
+          "method": "GET",
+          "path": "/api/auth/me"
+        },
+        {
+          "method": "GET",
+          "path": "/api/settings"
+        },
+        {
+          "method": "PATCH",
+          "path": "/api/settings",
+          "required_request_fields": [
+            "preferred_language",
+            "locale"
+          ]
+        }
+      ],
+      "fallback_behavior": "Follow the device locally and send its resolved language on selection."
+    }
+  ]
 }

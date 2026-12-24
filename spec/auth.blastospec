@@ -1,0 +1,140 @@
+{
+  "version": 5,
+  "kind": "service",
+  "service": "pulse-mobile-auth",
+  "repo": "blastoinc/pulse-mobile",
+  "revision": 1,
+  "purpose": "Sign in, set up or register a Pulse workspace, reset a password, and request waitlist access.",
+  "runtime": [
+    "Flutter 3.47.9",
+    "Dart 3.4"
+  ],
+  "compatibility": {
+    "policy": "additive-only",
+    "min_client_api_version": "1",
+    "supports_unupdated_clients": true,
+    "rules": [
+      "Keep Pulse API v1 field names, wire timestamps and worksheet option values.",
+      "Add optional fields only. Do not require a new request field without a default."
+    ]
+  },
+  "invariants": [
+    {
+      "id": "invite-signup",
+      "rule": "Require a trimmed invite_code only for initial setup and registration. Pulse redeems it.",
+      "severity": "must"
+    },
+    {
+      "id": "signin-unchanged",
+      "rule": "Keep email and password sign-in unchanged. Do not require an invite code to sign in.",
+      "severity": "must"
+    },
+    {
+      "id": "invite-memory",
+      "rule": "Keep invite codes in memory only. Do not write them to preferences, logs or fixtures.",
+      "severity": "must"
+    },
+    {
+      "id": "waitlist-public",
+      "rule": "Send waitlist requests to POST /api/v1/waitlist with source pulse-mobile and no bearer token.",
+      "severity": "must"
+    },
+    {
+      "id": "password-reset",
+      "rule": "Forgot Password posts the email. Reset Password posts the emailed token and the new password.",
+      "severity": "must"
+    },
+    {
+      "id": "https-origin",
+      "rule": "Accept a server URL that is http or https with a host and no user info, query or fragment.",
+      "severity": "must"
+    }
+  ],
+  "provides": [],
+  "consumes": [
+    {
+      "service": "blasto-pulse",
+      "interface": "pulse.api",
+      "api_version": "1",
+      "required_capabilities": [
+        "password_reset",
+        "invite_only_signup",
+        "waitlist"
+      ],
+      "required_endpoints": [
+        {
+          "method": "POST",
+          "path": "/api/auth/setup",
+          "required_request_fields": [
+            "email",
+            "password",
+            "invite_code"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/api/auth/register",
+          "required_request_fields": [
+            "email",
+            "password",
+            "invite_code"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/api/auth/login",
+          "required_request_fields": [
+            "email",
+            "password"
+          ],
+          "required_response_fields": [
+            "token"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/api/auth/forgot-password",
+          "required_request_fields": [
+            "email"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/api/auth/reset-password",
+          "required_request_fields": [
+            "token",
+            "password"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/api/auth/logout"
+        },
+        {
+          "method": "GET",
+          "path": "/api/auth/me"
+        },
+        {
+          "method": "GET",
+          "path": "/api/auth/session"
+        },
+        {
+          "method": "POST",
+          "path": "/api/v1/waitlist",
+          "required_request_fields": [
+            "name",
+            "email"
+          ],
+          "required_response_fields": [
+            "ok"
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/api/health"
+        }
+      ],
+      "fallback_behavior": "Show the server error. Demo Mode stays available from the sign-in screen."
+    }
+  ]
+}

@@ -1,0 +1,93 @@
+{
+  "version": 5,
+  "kind": "service",
+  "service": "pulse-mobile-help",
+  "repo": "blastoinc/pulse-mobile",
+  "revision": 1,
+  "purpose": "Show bundled Help articles and an assistant for signed-in, signed-out and Demo Mode readers.",
+  "runtime": [
+    "Flutter 3.47.9",
+    "Dart 3.4"
+  ],
+  "compatibility": {
+    "policy": "additive-only",
+    "min_client_api_version": "1",
+    "supports_unupdated_clients": true,
+    "rules": [
+      "Keep Pulse API v1 field names, wire timestamps and worksheet option values.",
+      "Add optional fields only. Do not require a new request field without a default."
+    ]
+  },
+  "invariants": [
+    {
+      "id": "article-ids",
+      "rule": "Keep helpVersion 2026-12-22 and article IDs start, core, signals, worksheets, apps and support.",
+      "severity": "must"
+    },
+    {
+      "id": "mobile-copy",
+      "rule": "Keep mobile instructions separate from web steps, including when Pulse returns live articles.",
+      "severity": "must"
+    },
+    {
+      "id": "auth-help-pulse",
+      "rule": "Route authenticated Help through Pulse GET /api/help/docs and POST /api/help/ask.",
+      "severity": "must"
+    },
+    {
+      "id": "local-fallback",
+      "rule": "Signed-out, Demo Mode, offline and incompatible servers use bundled articles and keyword excerpts.",
+      "severity": "must"
+    },
+    {
+      "id": "history-memory",
+      "rule": "Keep Help chat history in memory only. Clear it when Help closes, language changes or the workspace ends.",
+      "severity": "must"
+    },
+    {
+      "id": "history-limits",
+      "rule": "Send at most 24 recent messages of 4000 characters each, ending with a user message.",
+      "severity": "must"
+    },
+    {
+      "id": "catalog-parity",
+      "rule": "Keep both ARB snapshots aligned with blastoinc/pulse help catalogs.",
+      "severity": "must"
+    }
+  ],
+  "provides": [],
+  "consumes": [
+    {
+      "service": "blasto-pulse",
+      "interface": "pulse.api",
+      "api_version": "1",
+      "required_capabilities": [
+        "frozen_help_docs",
+        "help_assistant"
+      ],
+      "required_endpoints": [
+        {
+          "method": "GET",
+          "path": "/api/help/docs",
+          "required_response_fields": [
+            "articles",
+            "language"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/api/help/ask",
+          "required_request_fields": [
+            "messages"
+          ],
+          "required_response_fields": [
+            "answer",
+            "citations",
+            "ai_configured"
+          ]
+        }
+      ],
+      "fallback_behavior": "Show bundled articles and local excerpts."
+    }
+  ]
+}

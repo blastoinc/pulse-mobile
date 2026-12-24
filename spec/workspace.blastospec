@@ -1,0 +1,139 @@
+{
+  "version": 5,
+  "kind": "service",
+  "service": "pulse-mobile-workspace",
+  "repo": "blastoinc/pulse-mobile",
+  "revision": 1,
+  "purpose": "Hold live Pulse workspace state or an isolated Demo Mode workspace for research, plans and handoff.",
+  "runtime": [
+    "Flutter 3.47.9",
+    "Dart 3.4"
+  ],
+  "compatibility": {
+    "policy": "additive-only",
+    "min_client_api_version": "1",
+    "supports_unupdated_clients": true,
+    "rules": [
+      "Keep Pulse API v1 field names, wire timestamps and worksheet option values.",
+      "Add optional fields only. Do not require a new request field without a default."
+    ]
+  },
+  "invariants": [
+    {
+      "id": "demo-null-client",
+      "rule": "A workspace with no Pulse client is Demo Mode and never opens a network session.",
+      "severity": "must"
+    },
+    {
+      "id": "rank-desc",
+      "rule": "Sort opportunities by Pulse Score from high to low after every publish.",
+      "severity": "must"
+    },
+    {
+      "id": "edit-clears-stress",
+      "rule": "Editing an opportunity clears its stress test. Run Devil's Advocate again after the edit.",
+      "severity": "must"
+    },
+    {
+      "id": "delete-cascades",
+      "rule": "Deleting an opportunity also removes its worksheets.",
+      "severity": "must"
+    },
+    {
+      "id": "demo-handoff-preview",
+      "rule": "Demo handoffs return sent false and a Markdown preview. They do not import into Blasto Vibe.",
+      "severity": "must"
+    },
+    {
+      "id": "live-refresh",
+      "rule": "A live workspace loads capabilities, settings, license, runs, opportunities and worksheets from Pulse.",
+      "severity": "must"
+    },
+    {
+      "id": "localize-demo",
+      "rule": "When the language changes, rebuild generated demo copy and keep edits, tags and worksheet answers.",
+      "severity": "must"
+    }
+  ],
+  "provides": [],
+  "consumes": [
+    {
+      "service": "blasto-pulse",
+      "interface": "pulse.api",
+      "api_version": "1",
+      "required_capabilities": [
+        "offline_research",
+        "planning_worksheets",
+        "vibe_handoff",
+        "licensing"
+      ],
+      "required_endpoints": [
+        {
+          "method": "GET",
+          "path": "/api/capabilities"
+        },
+        {
+          "method": "GET",
+          "path": "/api/settings"
+        },
+        {
+          "method": "PATCH",
+          "path": "/api/settings"
+        },
+        {
+          "method": "GET",
+          "path": "/api/setup/walkthrough"
+        },
+        {
+          "method": "GET",
+          "path": "/api/research/runs"
+        },
+        {
+          "method": "POST",
+          "path": "/api/research/runs"
+        },
+        {
+          "method": "POST",
+          "path": "/api/research/runs/{id}/stress-test"
+        },
+        {
+          "method": "GET",
+          "path": "/api/opportunities"
+        },
+        {
+          "method": "POST",
+          "path": "/api/opportunities"
+        },
+        {
+          "method": "PATCH",
+          "path": "/api/opportunities/{id}"
+        },
+        {
+          "method": "DELETE",
+          "path": "/api/opportunities/{id}"
+        },
+        {
+          "method": "POST",
+          "path": "/api/opportunities/{id}/stress-test"
+        },
+        {
+          "method": "POST",
+          "path": "/api/opportunities/{id}/send-to-vibe"
+        },
+        {
+          "method": "GET",
+          "path": "/api/worksheets"
+        },
+        {
+          "method": "POST",
+          "path": "/api/worksheets"
+        },
+        {
+          "method": "PATCH",
+          "path": "/api/worksheets/{id}"
+        }
+      ],
+      "fallback_behavior": "Demo Mode keeps working from local fixtures when Pulse is unused."
+    }
+  ]
+}

@@ -1,0 +1,88 @@
+{
+  "version": 5,
+  "kind": "service",
+  "service": "pulse-mobile-discover",
+  "repo": "blastoinc/pulse-mobile",
+  "revision": 1,
+  "purpose": "Collect industry, persona, workflow, lenses, model and clarifying prompts, then run research.",
+  "runtime": [
+    "Flutter 3.47.9",
+    "Dart 3.4"
+  ],
+  "compatibility": {
+    "policy": "additive-only",
+    "min_client_api_version": "1",
+    "supports_unupdated_clients": true,
+    "rules": [
+      "Keep Pulse API v1 field names, wire timestamps and worksheet option values.",
+      "Add optional fields only. Do not require a new request field without a default."
+    ]
+  },
+  "invariants": [
+    {
+      "id": "required-fields",
+      "rule": "Require a nonblank industry, persona and workflow and at least one lens before research.",
+      "severity": "must"
+    },
+    {
+      "id": "lenses",
+      "rule": "Offer pain mining, willingness to pay, incumbent weakness, workflow bottlenecks and regulatory shifts when the server lists them.",
+      "severity": "must"
+    },
+    {
+      "id": "demo-prefill",
+      "rule": "In Demo Mode prefill the clinic intake example and keep the logistics sample run.",
+      "severity": "must"
+    },
+    {
+      "id": "run-stress",
+      "rule": "Allow Devil's Advocate on an entire research run.",
+      "severity": "must"
+    },
+    {
+      "id": "dates-locale",
+      "rule": "Show run times with lib/date_format.dart in the active locale.",
+      "severity": "must"
+    }
+  ],
+  "provides": [],
+  "consumes": [
+    {
+      "service": "blasto-pulse",
+      "interface": "pulse.api",
+      "api_version": "1",
+      "required_capabilities": [
+        "pain_mining",
+        "clarifying_prompts",
+        "offline_research",
+        "stress_test"
+      ],
+      "required_endpoints": [
+        {
+          "method": "GET",
+          "path": "/api/capabilities"
+        },
+        {
+          "method": "GET",
+          "path": "/api/research/runs"
+        },
+        {
+          "method": "POST",
+          "path": "/api/research/runs",
+          "required_request_fields": [
+            "industry",
+            "persona",
+            "workflow",
+            "lenses",
+            "model"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/api/research/runs/{id}/stress-test"
+        }
+      ],
+      "fallback_behavior": "Demo Mode generates local opportunities from the selected lenses."
+    }
+  ]
+}

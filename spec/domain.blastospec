@@ -1,0 +1,60 @@
+{
+  "version": 5,
+  "kind": "service",
+  "service": "pulse-mobile-domain",
+  "repo": "blastoinc/pulse-mobile",
+  "revision": 1,
+  "purpose": "Parse Pulse records, compute Pulse Score and worksheet completion, and supply Demo Mode fixtures.",
+  "runtime": [
+    "Flutter 3.47.9",
+    "Dart 3.4"
+  ],
+  "compatibility": {
+    "policy": "additive-only",
+    "min_client_api_version": "1",
+    "supports_unupdated_clients": true,
+    "rules": [
+      "Keep Pulse API v1 field names, wire timestamps and worksheet option values.",
+      "Add optional fields only. Do not require a new request field without a default."
+    ]
+  },
+  "invariants": [
+    {
+      "id": "score-weights",
+      "rule": "Pulse Score is pain 30, frequency 20, willingness to pay 20, market gap 15 and build feasibility 15, rounded once.",
+      "severity": "must"
+    },
+    {
+      "id": "reported-score",
+      "rule": "When the server reports pulse_score, use that whole number instead of recomputing.",
+      "severity": "must"
+    },
+    {
+      "id": "signal-clamp",
+      "rule": "Clamp each missing or out-of-range signal to 0 through 100, defaulting a missing signal to 50.",
+      "severity": "must"
+    },
+    {
+      "id": "status-tag",
+      "rule": "Read status from the status field, else from a status: tag, else New.",
+      "severity": "must"
+    },
+    {
+      "id": "section-complete",
+      "rule": "A worksheet section is complete when it has a selection or a nonblank note. Defaults alone do not count.",
+      "severity": "must"
+    },
+    {
+      "id": "demo-ranked",
+      "rule": "Demo Mode generates one opportunity per selected lens and ranks by Pulse Score.",
+      "severity": "must"
+    },
+    {
+      "id": "demo-deterministic",
+      "rule": "Keep demo tests deterministic and independent of server credentials.",
+      "severity": "must"
+    }
+  ],
+  "provides": [],
+  "consumes": []
+}

@@ -1,0 +1,112 @@
+{
+  "version": 2,
+  "operation": "pulse.mobile.score.v1",
+  "revision": 1,
+  "purpose": "Round the weighted Pulse Score from five 0-100 signals.",
+  "inputs": {
+    "pain": {
+      "min": 0,
+      "max": 100,
+      "unit": "points"
+    },
+    "frequency": {
+      "min": 0,
+      "max": 100,
+      "unit": "points"
+    },
+    "willingness": {
+      "min": 0,
+      "max": 100,
+      "unit": "points"
+    },
+    "gap": {
+      "min": 0,
+      "max": 100,
+      "unit": "points"
+    },
+    "feasibility": {
+      "min": 0,
+      "max": 100,
+      "unit": "points"
+    }
+  },
+  "output": {
+    "min": 0,
+    "max": 100,
+    "unit": "points"
+  },
+  "examples": [
+    {
+      "id": "sample",
+      "rule": "Pain 90, frequency 85, willingness 68, gap 64 and feasibility 89 score 81.",
+      "inputs": {
+        "pain": 90,
+        "frequency": 85,
+        "willingness": 68,
+        "gap": 64,
+        "feasibility": 89
+      },
+      "expected": 81
+    },
+    {
+      "id": "pain-only",
+      "rule": "Pain 100 with every other signal 0 scores 30.",
+      "inputs": {
+        "pain": 100,
+        "frequency": 0,
+        "willingness": 0,
+        "gap": 0,
+        "feasibility": 0
+      },
+      "expected": 30
+    },
+    {
+      "id": "mid",
+      "rule": "Every signal at 50 scores 50.",
+      "inputs": {
+        "pain": 50,
+        "frequency": 50,
+        "willingness": 50,
+        "gap": 50,
+        "feasibility": 50
+      },
+      "expected": 50
+    },
+    {
+      "id": "zero",
+      "rule": "Every signal at 0 scores 0.",
+      "inputs": {
+        "pain": 0,
+        "frequency": 0,
+        "willingness": 0,
+        "gap": 0,
+        "feasibility": 0
+      },
+      "expected": 0
+    },
+    {
+      "id": "full",
+      "rule": "Every signal at 100 scores 100.",
+      "inputs": {
+        "pain": 100,
+        "frequency": 100,
+        "willingness": 100,
+        "gap": 100,
+        "feasibility": 100
+      },
+      "expected": 100
+    },
+    {
+      "id": "frequency-only",
+      "rule": "Frequency 100 with every other signal 0 scores 20.",
+      "inputs": {
+        "pain": 0,
+        "frequency": 100,
+        "willingness": 0,
+        "gap": 0,
+        "feasibility": 0
+      },
+      "expected": 20
+    }
+  ]
+}

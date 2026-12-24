@@ -1,0 +1,70 @@
+{
+  "version": 2,
+  "operation": "pulse.mobile.worksheet.completion.v1",
+  "revision": 1,
+  "purpose": "Report worksheet completion as the rounded share of finished sections.",
+  "inputs": {
+    "sections": {
+      "min": 0,
+      "max": 64,
+      "unit": "sections"
+    },
+    "complete": {
+      "min": 0,
+      "max": 64,
+      "unit": "sections"
+    }
+  },
+  "output": {
+    "min": 0,
+    "max": 100,
+    "unit": "percent"
+  },
+  "examples": [
+    {
+      "id": "empty",
+      "rule": "A worksheet with no sections is 0 percent complete.",
+      "inputs": {
+        "sections": 0,
+        "complete": 0
+      },
+      "expected": 0
+    },
+    {
+      "id": "demo",
+      "rule": "One finished section out of four is 25 percent.",
+      "inputs": {
+        "sections": 4,
+        "complete": 1
+      },
+      "expected": 25
+    },
+    {
+      "id": "notes",
+      "rule": "Two finished sections out of three round to 67 percent.",
+      "inputs": {
+        "sections": 3,
+        "complete": 2
+      },
+      "expected": 67
+    },
+    {
+      "id": "done",
+      "rule": "Every finished section is 100 percent.",
+      "inputs": {
+        "sections": 4,
+        "complete": 4
+      },
+      "expected": 100
+    },
+    {
+      "id": "none",
+      "rule": "Suggested defaults alone leave completion at 0 percent.",
+      "inputs": {
+        "sections": 4,
+        "complete": 0
+      },
+      "expected": 0
+    }
+  ]
+}

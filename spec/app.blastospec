@@ -1,0 +1,74 @@
+{
+  "version": 5,
+  "kind": "service",
+  "service": "pulse-mobile-app",
+  "repo": "blastoinc/pulse-mobile",
+  "revision": 1,
+  "purpose": "Run the Blasto Pulse Android and iOS workspace with sign-in, Demo Mode, four tabs, theme and language.",
+  "runtime": [
+    "Flutter 3.47.9",
+    "Dart 3.4"
+  ],
+  "compatibility": {
+    "policy": "additive-only",
+    "min_client_api_version": "1",
+    "supports_unupdated_clients": true,
+    "rules": [
+      "Keep Pulse API v1 field names, wire timestamps and worksheet option values.",
+      "Add optional fields only. Do not require a new request field without a default."
+    ]
+  },
+  "invariants": [
+    {
+      "id": "four-tabs",
+      "rule": "Keep Discover, Opportunities, Worksheets and Settings usable in Demo Mode without network access.",
+      "severity": "must"
+    },
+    {
+      "id": "warm-palettes",
+      "rule": "Preserve the warm light and dark palettes and follow the saved theme, including system.",
+      "severity": "must"
+    },
+    {
+      "id": "platform-ids",
+      "rule": "Ship Android as dev.blasto.pulse_mobile and iOS as dev.blasto.pulseMobile.",
+      "severity": "must"
+    },
+    {
+      "id": "compiled-only",
+      "rule": "Customer builds ship compiled Flutter release output only, with no source, source maps, tests or specs.",
+      "severity": "must"
+    },
+    {
+      "id": "session-restart",
+      "rule": "Keep bearer tokens in memory. After a restart the person signs in again.",
+      "severity": "must"
+    },
+    {
+      "id": "demo-isolation",
+      "rule": "Demo Mode uses a local workspace. Leaving it discards demo edits.",
+      "severity": "must"
+    },
+    {
+      "id": "localized-ui",
+      "rule": "Localize every user-facing string through AppLocalizations in English and Spanish.",
+      "severity": "must"
+    }
+  ],
+  "provides": [],
+  "consumes": [],
+  "architecture": {
+    "boundaries": [
+      "lib/domain.dart owns data and scoring.",
+      "lib/server.dart owns transport and preferences.",
+      "lib/workspace.dart owns live and demo state.",
+      "lib/app.dart owns the shell, access screen and tabs."
+    ],
+    "client_parity": {
+      "counterpart_repo": "blastoinc/pulse",
+      "rules": [
+        "Call Pulse API v1 JSON endpoints and worksheet Markdown export."
+      ]
+    }
+  }
+}
