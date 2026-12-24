@@ -1,6 +1,10 @@
+import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:pulse_mobile/server.dart';
 import 'package:pulse_mobile/theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -107,6 +111,53 @@ void main() {
     expect(store.theme, 'system');
     expect(normalizeThemePreference(null), 'system');
     expect(themeModeOf('system'), ThemeMode.system);
+  });
+
+  test('Rapid theme changes keep the latest remote preference', () async {
+    SharedPreferences.setMockInitialValues({});
+    final store = ServerStore(await SharedPreferences.getInstance());
+    final puts = <String>[];
+    final firstPut = Completer<void>();
+    var inFlight = 0, maxInFlight = 0;
+    var server = 'system';
+    final api = PulseClient('https://pulse.blasto.dev',
+        token: 'session',
+        client: MockClient((request) async {
+          expect(request.url.path, '/api/profile/theme');
+          if (request.method == 'GET') {
+            return http.Response(
+                '{"api_version":"1","theme_preference":"$server","synced":true}',
+                200);
+          }
+          expect(request.method, 'PUT');
+          final preference =
+              (jsonDecode(request.body) as Map)['theme_preference'] as String;
+          puts.add(preference);
+          inFlight++;
+          if (inFlight > maxInFlight) maxInFlight = inFlight;
+          if (puts.length == 1) await firstPut.future;
+          server = preference;
+          inFlight--;
+          return http.Response(
+              '{"api_version":"1","theme_preference":"$preference","synced":true}',
+              200);
+        }));
+    addTearDown(api.close);
+    final themes = ThemeController(store);
+    await themes.attach(api);
+    final first = themes.select('light');
+    while (puts.isEmpty) {
+      await Future<void>.delayed(Duration.zero);
+    }
+    final second = themes.select('dark');
+    final third = themes.select('system');
+    firstPut.complete();
+    await Future.wait([first, second, third]);
+    expect(themes.preference, 'system');
+    expect(store.theme, 'system');
+    expect(server, 'system');
+    expect(puts.last, 'system');
+    expect(maxInFlight, 1);
   });
 
   test('Product UI sources no longer contain the pre-redesign palette', () {

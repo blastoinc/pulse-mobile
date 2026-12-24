@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'server.dart';
 
@@ -317,6 +318,8 @@ class ThemeController extends ChangeNotifier {
   PulseClient? _client;
   String _preference;
   int _generation = 0;
+  String? _pendingRemote;
+  Future<void>? _flush;
   ThemeController(this.store)
       : _preference = normalizeThemePreference(store.theme);
 
@@ -325,6 +328,7 @@ class ThemeController extends ChangeNotifier {
 
   Future<void> attach(PulseClient? client) async {
     _client = client;
+    _pendingRemote = null;
     final generation = ++_generation;
     if (client == null) return;
     try {
@@ -340,18 +344,45 @@ class ThemeController extends ChangeNotifier {
 
   Future<void> select(String value) async {
     final preference = normalizeThemePreference(value);
-    final generation = ++_generation;
+    ++_generation;
     await _apply(preference, persist: true);
-    final client = _client;
-    if (client == null) return;
+    if (_client == null) return;
+    _pendingRemote = preference;
+    await _flushRemote();
+  }
+
+  /// One PUT at a time. Later selections replace any value still waiting.
+  Future<void> _flushRemote() async {
+    while (_flush != null) {
+      await _flush;
+    }
+    if (_client == null || _pendingRemote == null) return;
+    final gate = Completer<void>();
+    _flush = gate.future;
     try {
-      final remote = await client.saveThemePreference(preference);
-      if (generation != _generation || client != _client) return;
-      if (remote != null && remote.synced) {
-        await _apply(remote.preference, persist: true);
+      while (_client != null && _pendingRemote != null) {
+        final client = _client!;
+        final preference = _pendingRemote!;
+        _pendingRemote = null;
+        final generation = _generation;
+        try {
+          final remote = await client.saveThemePreference(preference);
+          if (client != _client) return;
+          if (_pendingRemote != null ||
+              generation != _generation ||
+              preference != _preference) {
+            continue;
+          }
+          if (remote != null && remote.synced) {
+            await _apply(remote.preference, persist: true);
+          }
+        } on Exception {
+          // Local persistence already succeeded. A newer selection still flushes.
+        }
       }
-    } on Exception {
-      // Local persistence already succeeded.
+    } finally {
+      _flush = null;
+      gate.complete();
     }
   }
 

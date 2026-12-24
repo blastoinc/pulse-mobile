@@ -104,7 +104,7 @@
     "light": "06 Iridescent Horizon",
     "dark": "03 Dusk Atelier",
     "storage": "SharedPreferences theme_preference. A legacy theme key is read once and rewritten.",
-    "sync": "When signed in, GET and PUT /api/profile/theme. Apply the Core value only when synced is true. Keep the local choice in Demo Mode, signed-out use, older servers and unsynced responses.",
+    "sync": "When signed in, GET and PUT /api/profile/theme. Apply the Core value only when synced is true. Serialize remote writes and keep only the latest pending theme_preference so rapid Appearance changes cannot land out of order. Keep the local choice in Demo Mode, signed-out use, older servers and unsynced responses.",
     "tokens": "blastoinc/branding tokens/brand-tokens.json",
     "radii": {"button": 11, "input": 10, "card": 16, "sheet": 20, "pill": 999},
     "touch_target": 44
