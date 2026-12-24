@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:ui' show Locale;
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
+import 'app_switcher.dart';
 import 'core_sso.dart';
 import 'domain.dart';
 import 'help_docs.dart';
@@ -29,14 +30,30 @@ class PulseClient {
   String language;
   String? accountLanguage;
   AppLocalizations get messages => lookupAppLocalizations(Locale(language));
-  String token;
+  String _token;
+  String get token => _token;
+  set token(String value) {
+    if (value != _token) {
+      _resetGrants();
+      _token = value;
+    }
+  }
 
   /// Set after Blasto Core sign-in. It supplies and renews the bearer token.
-  CoreSession? core;
+  CoreSession? _core;
+  CoreSession? get core => _core;
+  set core(CoreSession? value) {
+    if (value != _core) {
+      _resetGrants();
+      _core = value;
+    }
+  }
+
   String apiVersion = '';
   PulseClient(String url,
-      {http.Client? client, this.token = '', String? language})
-      : language = normalizeLanguage(language) ?? DEFAULT_LANGUAGE,
+      {http.Client? client, String token = '', String? language})
+      : _token = token,
+        language = normalizeLanguage(language) ?? DEFAULT_LANGUAGE,
         baseUrl = url.trim().replaceFirst(RegExp(r'/+$'), ''),
         _http = client ?? http.Client() {
     final uri = Uri.parse(baseUrl);
@@ -48,7 +65,39 @@ class PulseClient {
       throw DisplayFormatError(messages.badUrl);
     }
   }
+
+  void _resetGrants() {
+    _switcher.endSession();
+    _switcher = AppSwitcher(_fetchSwitcher);
+  }
+
+  late AppSwitcher _switcher = AppSwitcher(_fetchSwitcher);
+  AppSwitcher get switcher => _switcher;
+
+  Future<Json> _fetchSwitcher() async {
+    if (core == null && token.isEmpty) {
+      throw const PulseHttpError(401, '');
+    }
+    final session = _switcher;
+    try {
+      final data = object(jsonDecode(await _send('app-switcher', 'GET', null)));
+      if (data.containsKey('switcher')) {
+        return data;
+      }
+    } on PulseHttpError catch (error) {
+      if (error.status != 404 && error.status != 405) {
+        rethrow;
+      }
+    }
+    if (session != _switcher || session.suspended ||
+        (core == null && token.isEmpty)) {
+      throw const PulseHttpError(401, '');
+    }
+    return object(jsonDecode(await _send('entitlements', 'GET', null)));
+  }
+
   void close() {
+    _switcher.endSession();
     core?.close();
     _http.close();
   }
@@ -64,6 +113,7 @@ class PulseClient {
   }
 
   Future<String> _send(String path, String method, Json? data) async {
+    final grants = _switcher;
     final session = path == 'v1/waitlist' ? null : core;
     await session?.ensureFresh();
     final bearer = session?.accessToken ?? token;
@@ -81,7 +131,22 @@ class PulseClient {
         .send(req)
         .then(http.Response.fromStream)
         .timeout(const Duration(seconds: 90));
-    final body = utf8.decode(res.bodyBytes);
+    final body = utf8.decode(res.bodyBytes, allowMalformed: res.statusCode >= 400);
+    if (res.statusCode == 402 && bearer.isNotEmpty && path != 'v1/waitlist') {
+      Uri? renewal;
+      try {
+        final data = object(jsonDecode(body));
+        final url = Uri.tryParse(str(data['renewUrl']));
+        if (data['code'] == 'LICENSE_SUSPENDED' && url != null &&
+            url.scheme == 'https' && url.host.isNotEmpty &&
+            url.userInfo.isEmpty) {
+          renewal = url;
+        }
+      } on FormatException {
+        // Fail closed even if a proxy replaced the response body.
+      }
+      grants.suspend(renewal);
+    }
     if (res.statusCode == 401 && session != null) {
       try {
         // Core tells whether the person signed out in another Blasto app.
@@ -103,16 +168,21 @@ class PulseClient {
           _ => message,
         };
       }
-      throw DisplayError(message);
+      throw PulseHttpError(res.statusCode, message);
     }
     return body;
   }
 
   Future<Json> _call(String path, [String method = 'GET', Json? data]) async {
+    final grants = _switcher;
     final j = object(jsonDecode(await _send(path, method, data)));
     apiVersion = j['api_version'].toString();
     if (apiVersion != '1') {
       throw DisplayFormatError(messages.badVersion);
+    }
+    if (token.isNotEmpty || core != null) {
+      grants.observeRevision(j['entitlements_revision'] ?? j['entitlement_revision'] ??
+          object(j['switcher'])['revision'] ?? object(j['entitlements'])['revision']);
     }
     return j;
   }
@@ -230,6 +300,7 @@ class PulseClient {
 
   /// Pulse also ends the Core session of a Core access token.
   Future<void> logout() async {
+    _switcher.endSession();
     final session = core;
     session?.onEnded = null;
     try {
@@ -239,8 +310,8 @@ class PulseClient {
           ? request
           : request.timeout(const Duration(seconds: 10)));
     } finally {
-      token = '';
-      core = null;
+      _token = '';
+      _core = null;
       session?.close();
     }
   }

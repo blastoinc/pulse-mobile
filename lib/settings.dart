@@ -10,7 +10,7 @@ import 'workspace.dart';
 
 class Settings extends StatefulWidget {
   final Workspace w;
-  final CarVoiceController voice;
+  final CarVoiceController? voice;
   final LocaleController languages;
   final ThemeMode mode;
   final ValueChanged<ThemeMode> change;
@@ -78,6 +78,24 @@ class _SettingsState extends State<Settings> {
   @override
   Widget build(BuildContext context) {
     final w = widget.w;
+    final signOut = TextButton(
+          onPressed: leaving ? null : leave,
+          child: Text(w.client?.core == null
+              ? context.l10n.signOut
+              : context.l10n.signOutEverywhere));
+    final grants = w.client?.switcher;
+    if (grants != null && grants.suspended) {
+      final renewal = grants.renewal;
+      return PageBody([
+        Heading(context.l10n.billingTitle),
+        Text(context.l10n.billingBody),
+        if (renewal != null)
+          ActionButton(context.l10n.billingRenew, () async {
+            await widget.browse(renewal);
+          }),
+        signOut
+      ]);
+    }
     final license = w.license;
     final labels = {
       'owner': context.l10n.owner,
@@ -89,13 +107,13 @@ class _SettingsState extends State<Settings> {
     return PageBody([
       HelpEntry(w.client),
       ListenableBuilder(
-          listenable: widget.voice,
+          listenable: widget.voice!,
           builder: (context, child) => ListTile(
               leading: const Icon(Icons.record_voice_over_outlined),
-              title: Text(widget.voice.title),
+              title: Text(widget.voice!.title),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
-                  builder: (_) => CarVoiceModeScreen(widget.voice))))),
+                  builder: (_) => CarVoiceModeScreen(widget.voice!))))),
       DropdownButtonFormField<String>(
         decoration: InputDecoration(labelText: context.l10n.language),
         initialValue: widget.languages.preference ?? 'system',
@@ -161,11 +179,7 @@ class _SettingsState extends State<Settings> {
       ]),
       Text(w.client?.baseUrl ?? context.l10n.resetDemo),
       ActionButton(context.l10n.switchServer, switchServer),
-      TextButton(
-          onPressed: leaving ? null : leave,
-          child: Text(w.client?.core == null
-              ? context.l10n.signOut
-              : context.l10n.signOutEverywhere))
+      signOut
     ]);
   }
 }

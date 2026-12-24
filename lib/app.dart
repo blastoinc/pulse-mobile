@@ -11,6 +11,7 @@ import 'domain.dart' show DisplayError;
 import 'opportunities.dart';
 import 'server.dart';
 import 'settings.dart';
+import 'switcher_ui.dart';
 import 'worksheets.dart';
 import 'workspace.dart';
 
@@ -72,8 +73,15 @@ class _PulseAppState extends State<PulseApp> with WidgetsBindingObserver {
   @override
   Future<bool> didPushRouteInformation(
       RouteInformation routeInformation) async {
-    if (!isCoreCallback(routeInformation.uri)) return false;
-    callbacks.add(routeInformation.uri);
+    final uri = routeInformation.uri;
+    if (uri.isScheme('blasto-pulse') && uri.host == 'open') {
+      // A sibling can foreground Pulse but cannot supply session state.
+      return true;
+    }
+    if (!isCoreCallback(uri)) {
+      return false;
+    }
+    callbacks.add(uri);
     return true;
   }
 
@@ -89,9 +97,28 @@ class _PulseAppState extends State<PulseApp> with WidgetsBindingObserver {
   Workspace? workspace;
   CarVoiceController? voice;
   int index = 0;
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      unawaited(workspace?.client?.switcher.refresh(resumed: true));
+    }
+  }
+
+  void grantsChanged() {
+    if (workspace?.client?.switcher.suspended == true && voice != null) {
+      voice?.dispose();
+      voice = null;
+      setState(() {});
+    }
+  }
+
   void enter(Workspace w) {
     workspace = w;
-    voice = CarVoiceController(w, widget.store.prefs);
+    final grants = w.client?.switcher;
+    grants?.addListener(grantsChanged);
+    if (grants?.suspended != true) {
+      voice = CarVoiceController(w, widget.store.prefs);
+    }
     index = 0;
     farewell = null;
     w.client?.core?.onEnded = () {
@@ -100,6 +127,7 @@ class _PulseAppState extends State<PulseApp> with WidgetsBindingObserver {
       }
     };
     languages.attach(w.client);
+    unawaited(grants?.refresh());
   }
 
   void exit([String? message]) {
@@ -107,6 +135,7 @@ class _PulseAppState extends State<PulseApp> with WidgetsBindingObserver {
     voice?.dispose();
     voice = null;
     final old = workspace;
+    old?.client?.switcher.removeListener(grantsChanged);
     workspace = null;
     languages.attach(null);
     old?.dispose();
@@ -118,6 +147,7 @@ class _PulseAppState extends State<PulseApp> with WidgetsBindingObserver {
     callbacks.close();
     voice?.dispose();
     languages.dispose();
+    workspace?.client?.switcher.removeListener(grantsChanged);
     workspace?.dispose();
     super.dispose();
   }
@@ -125,9 +155,17 @@ class _PulseAppState extends State<PulseApp> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     final w = workspace;
+    final grants = w?.client?.switcher;
+    final suspended = grants?.suspended == true;
+    Widget settings(Workspace active) =>
+        Settings(active, voice, languages, mode, (value) {
+          setState(() => mode = value);
+          widget.store.saveTheme(value.name);
+        }, exit, browse: widget.browse);
+
     return MaterialApp(
         // Drop any open routes when the workspace session changes.
-        key: ObjectKey(w),
+        key: ValueKey((w, suspended)),
         locale: languages.locale,
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
@@ -143,21 +181,28 @@ class _PulseAppState extends State<PulseApp> with WidgetsBindingObserver {
                 listenable: w,
                 builder: (context, child) => Scaffold(
                     appBar: AppBar(
-                        title: Text(context.l10n.appTitle),
-                        leading: const Icon(Icons.monitor_heart_outlined),
+                        toolbarHeight: 56,
+                        automaticallyImplyLeading: false,
+                        titleSpacing: 4,
+                        backgroundColor: Theme.of(context).colorScheme.surface,
+                        shape: Border(bottom: BorderSide(
+                            color: Theme.of(context).brightness == Brightness.dark
+                                ? const Color(0xff3a3936)
+                                : const Color(0xffd9d9cf))),
+                        title: SwitcherTitle(grants),
                         actions: [
                           if (w.demo)
                             Padding(
                                 padding: const EdgeInsets.only(right: 16),
                                 child: Text(context.l10n.demoMode))
-                          else
+                          else if (!suspended)
                             IconButton(
                                 tooltip: context.l10n.refresh,
                                 onPressed: () async {
                                   try {
                                     await w.refresh();
                                   } catch (e) {
-                                    if (context.mounted) {
+                                    if (context.mounted && grants?.suspended != true) {
                                       showFailure(context, e);
                                     }
                                   }
@@ -165,16 +210,13 @@ class _PulseAppState extends State<PulseApp> with WidgetsBindingObserver {
                                 icon: const Icon(Icons.refresh))
                         ]),
                     body: SafeArea(
-                        child: IndexedStack(index: index, children: [
+                        child: suspended ? settings(w) : IndexedStack(index: index, children: [
                       Discover(w),
                       Opportunities(w),
                       Worksheets(w),
-                      Settings(w, voice!, languages, mode, (value) {
-                        setState(() => mode = value);
-                        widget.store.saveTheme(value.name);
-                      }, exit, browse: widget.browse)
+                      settings(w)
                     ])),
-                    bottomNavigationBar: NavigationBar(
+                    bottomNavigationBar: suspended ? null : NavigationBar(
                         selectedIndex: index,
                         onDestinationSelected: (i) {
                           FocusManager.instance.primaryFocus?.unfocus();
@@ -339,7 +381,13 @@ class _AccessState extends State<_Access> {
 
   Future<void> openWorkspace(PulseClient api) async {
     final w = Workspace(api);
-    await w.load();
+    try {
+      await w.load();
+    } on DisplayError {
+      if (!api.switcher.suspended) {
+        rethrow;
+      }
+    }
     await widget.store.saveUrl(api.baseUrl);
     if (!mounted) {
       w.dispose();
