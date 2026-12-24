@@ -404,6 +404,7 @@ void main() {
     expect(plist, contains('<string>blasto-pulse</string>'));
     final manifest =
         File('android/app/src/main/AndroidManifest.xml').readAsStringSync();
+    expect(manifest, contains('android:scheme="blasto-pulse" android:host="open"'));
     expect(
       manifest,
       contains(
@@ -479,8 +480,12 @@ void main() {
 
       await receive(t, '$coreRedirectUri?code=abc&state=${query['state']}');
       expect(find.text('New research run'), findsOneWidget);
+      expect(fake.to('/api/app-switcher').single.headers['Authorization'],
+          'Bearer access-1');
       expect(fake.to('/api/settings').first.headers['Authorization'],
           'Bearer access-1');
+      await receive(t, 'blasto-pulse://open');
+      expect(find.text('New research run'), findsOneWidget);
       expect(store.prefs.getKeys(), {'language', 'url'});
 
       await tap(t, find.text('Settings').first);
@@ -496,6 +501,20 @@ void main() {
       expect(coreButton, findsOneWidget);
       expect(find.textContaining('did not finish'), findsNothing);
       expect(t.takeException(), isNull);
+    });
+
+    testWidgets('suspension replaces the workspace and preserves Core logout',
+        (t) async {
+      await signIn(t);
+      fake.workspaceStatus = 402;
+      await t.tap(find.byIcon(Icons.refresh));
+      await t.pumpAndSettle();
+      expect(find.text('License suspended'), findsOneWidget);
+      expect(find.byType(NavigationBar), findsNothing);
+      expect(find.byIcon(Icons.keyboard_arrow_down), findsNothing);
+      await tap(t, find.text('Sign out of all Blasto apps'));
+      expect(opened.last.path, '/logout');
+      expect(coreButton, findsOneWidget);
     });
 
     testWidgets('sign-out warns when the browser cannot open', (t) async {
@@ -555,6 +574,8 @@ void main() {
         expect(jsonDecode(fake.to('/api/auth/login').single.body),
             {'email': 'user@example.org', 'password': 'sample-password'});
         expect(find.text('New research run'), findsOneWidget);
+        expect(fake.to('/api/app-switcher').single.headers['Authorization'],
+            'Bearer legacy');
         expect(fake.to('/api/settings').first.headers['Authorization'],
             'Bearer legacy');
 
