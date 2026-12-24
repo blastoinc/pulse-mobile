@@ -12,35 +12,11 @@ import 'opportunities.dart';
 import 'server.dart';
 import 'settings.dart';
 import 'switcher_ui.dart';
+import 'theme.dart';
 import 'worksheets.dart';
 import 'workspace.dart';
 
-ThemeData pulseTheme(bool dark) {
-  final bg = dark ? const Color(0xff1f1e1d) : const Color(0xfff7f6f2);
-  final card = dark ? const Color(0xff282725) : const Color(0xfffffefa);
-  final accent = dark ? const Color(0xfff29a75) : const Color(0xffad4828);
-  final scheme = ColorScheme.fromSeed(
-          seedColor: accent,
-          brightness: dark ? Brightness.dark : Brightness.light)
-      .copyWith(primary: accent, surface: card);
-  return ThemeData(
-      colorScheme: scheme,
-      scaffoldBackgroundColor: bg,
-      appBarTheme: AppBarThemeData(
-          backgroundColor: bg, foregroundColor: accent, centerTitle: false),
-      cardTheme: CardThemeData(
-          color: card,
-          elevation: 0,
-          margin: const EdgeInsets.symmetric(vertical: 6),
-          shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(20),
-              side: BorderSide(color: scheme.outlineVariant))),
-      inputDecorationTheme:
-          const InputDecorationThemeData(border: OutlineInputBorder()),
-      navigationBarTheme: NavigationBarThemeData(
-          backgroundColor: card,
-          indicatorColor: accent.withValues(alpha: 0.18)));
-}
+export 'theme.dart' show pulseTheme;
 
 typedef OpenServer = PulseClient Function(String url, {String? language});
 
@@ -85,10 +61,8 @@ class _PulseAppState extends State<PulseApp> with WidgetsBindingObserver {
     return true;
   }
 
-  late ThemeMode mode =
-      ThemeMode.values.where((m) => m.name == widget.store.theme).firstOrNull ??
-          ThemeMode.system;
   late final languages = LocaleController(widget.store)..addListener(rebuild);
+  late final themes = ThemeController(widget.store)..addListener(rebuild);
   void rebuild() {
     workspace?.localize(lookupAppLocalizations(languages.locale));
     setState(() {});
@@ -127,6 +101,7 @@ class _PulseAppState extends State<PulseApp> with WidgetsBindingObserver {
       }
     };
     languages.attach(w.client);
+    unawaited(themes.attach(w.client));
     unawaited(grants?.refresh());
   }
 
@@ -138,6 +113,7 @@ class _PulseAppState extends State<PulseApp> with WidgetsBindingObserver {
     old?.client?.switcher.removeListener(grantsChanged);
     workspace = null;
     languages.attach(null);
+    unawaited(themes.attach(null));
     old?.dispose();
   }
 
@@ -147,6 +123,7 @@ class _PulseAppState extends State<PulseApp> with WidgetsBindingObserver {
     callbacks.close();
     voice?.dispose();
     languages.dispose();
+    themes.dispose();
     workspace?.client?.switcher.removeListener(grantsChanged);
     workspace?.dispose();
     super.dispose();
@@ -158,10 +135,7 @@ class _PulseAppState extends State<PulseApp> with WidgetsBindingObserver {
     final grants = w?.client?.switcher;
     final suspended = grants?.suspended == true;
     Widget settings(Workspace active) =>
-        Settings(active, voice, languages, mode, (value) {
-          setState(() => mode = value);
-          widget.store.saveTheme(value.name);
-        }, exit, browse: widget.browse);
+        Settings(active, voice, languages, themes, exit, browse: widget.browse);
 
     return MaterialApp(
         // Drop any open routes when the workspace session changes.
@@ -173,7 +147,7 @@ class _PulseAppState extends State<PulseApp> with WidgetsBindingObserver {
         onGenerateTitle: (context) => context.l10n.appTitle,
         theme: pulseTheme(false),
         darkTheme: pulseTheme(true),
-        themeMode: mode,
+        themeMode: themes.mode,
         home: w == null
             ? _Access(widget.store, enter, widget.open, widget.browse,
                 callbacks.stream, farewell)
@@ -184,11 +158,11 @@ class _PulseAppState extends State<PulseApp> with WidgetsBindingObserver {
                         toolbarHeight: 56,
                         automaticallyImplyLeading: false,
                         titleSpacing: 4,
-                        backgroundColor: Theme.of(context).colorScheme.surface,
-                        shape: Border(bottom: BorderSide(
-                            color: Theme.of(context).brightness == Brightness.dark
-                                ? const Color(0xff3a3936)
-                                : const Color(0xffd9d9cf))),
+                        backgroundColor: PulseTokens.of(context).canvas,
+                        foregroundColor: PulseTokens.of(context).ink,
+                        shape: Border(
+                            bottom: BorderSide(
+                                color: PulseTokens.of(context).line)),
                         title: SwitcherTitle(grants),
                         actions: [
                           if (w.demo)
@@ -458,12 +432,13 @@ class _AccessState extends State<_Access> {
           body: SafeArea(
               child: PageBody([
         const SizedBox(height: 28),
-        Icon(Icons.monitor_heart_outlined,
-            size: 52, color: Theme.of(context).colorScheme.primary),
+        const Center(child: BrandMark()),
         Text(context.l10n.appTitle,
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.headlineMedium),
-        Text(context.l10n.tagline, textAlign: TextAlign.center),
+        Text(context.l10n.tagline,
+            textAlign: TextAlign.center,
+            style: TextStyle(color: PulseTokens.of(context).muted)),
         const SizedBox(height: 16),
         Panel([
           input(context.l10n.serverUrl, changeServer, initial: url),

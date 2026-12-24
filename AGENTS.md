@@ -2,7 +2,7 @@
 
 Keep API models and wire requests aligned with blastoinc/pulse. Check the server service contract and route handlers before changing endpoints. Update spec/service.blastospec and tests alongside client changes.
 
-Keep the four workspace tabs usable in Demo Mode without network access. Preserve the warm light and dark palettes and the distinct Android and iOS identifiers. Keep credentials out of logs, preferences and fixtures.
+Keep the four workspace tabs usable in Demo Mode without network access. Use Concept 06 light and Concept 03 dark tokens from blastoinc/branding, persist theme_preference as system, light or dark, and keep the distinct Android and iOS identifiers. Keep credentials out of logs, preferences and fixtures.
 
 Use Dart 3.4-compatible syntax and flutter_lints 6. Leave Flutter commands to GitHub Actions on Flutter 3.47.9. Cover domain calculations, request and response formats, and user journeys in test/.
 
