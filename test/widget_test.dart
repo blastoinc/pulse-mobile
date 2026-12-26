@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pulse_mobile/app.dart';
 import 'package:pulse_mobile/date_format.dart';
+import 'package:pulse_mobile/markdown_view.dart';
 import 'package:pulse_mobile/server.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -148,6 +149,11 @@ void main() {
     await tapLabel(tester, 'Run stress test');
     await tapLabel(tester, 'Send to Blasto Vibe');
     expect(find.text('Demo brief · nothing sent'), findsOneWidget);
+    expect(find.byType(PulseMarkdown), findsOneWidget);
+    expect(find.text('Recovery queue'), findsWidgets);
+    expect(find.text('# Recovery queue'), findsNothing);
+    expect(find.textContaining('Missing documents trigger repeat calls'),
+        findsWidgets);
   });
   testWidgets('Confirm worksheet recommendations and preview Markdown',
       (tester) async {
@@ -161,10 +167,9 @@ void main() {
     expect(find.text('100% complete · saved decisions'), findsOneWidget);
     await tapLabel(tester, 'Export Markdown');
     expect(find.text('Markdown preview'), findsOneWidget);
-    expect(
-        find.byWidgetPredicate((widget) =>
-            widget is SelectableText &&
-            (widget.data ?? '').contains('Interviews, Time logs')),
-        findsOneWidget);
+    expect(find.byType(PulseMarkdown), findsOneWidget);
+    expect(find.textContaining('Interviews, Time logs'), findsOneWidget);
+    expect(find.text('# Recovery queue'), findsNothing);
+    expect(find.text('Recovery queue'), findsWidgets);
   });
 }

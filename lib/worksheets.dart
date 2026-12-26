@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'labels.dart';
 import 'domain.dart';
+import 'markdown_view.dart';
 import 'workspace.dart';
 
 class Decisions {
@@ -123,7 +124,7 @@ class _PlanState extends State<_Plan> {
         builder: (context) => AlertDialog(
                 title: Text(context.l10n.preview),
                 scrollable: true,
-                content: SelectableText(markdown),
+                content: PulseMarkdown(markdown),
                 actions: [
                   TextButton(
                       onPressed: () => Navigator.pop(context),

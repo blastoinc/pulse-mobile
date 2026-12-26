@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'date_format.dart';
 import 'help_docs.dart';
 import 'labels.dart';
+import 'markdown_view.dart';
 import 'server.dart';
 import 'theme.dart';
 
@@ -154,7 +155,10 @@ class _HelpTabsState extends State<_HelpTabs> {
                         Text([context.l10n.core, reply.provider, reply.model]
                             .whereType<String>().join(' · '),
                             style: theme.textTheme.labelMedium),
-                      SelectableText(message.content),
+                      if (reply == null)
+                        SelectableText(message.content)
+                      else
+                        PulseMarkdown(message.content),
                       if (reply != null)
                         Wrap(spacing: 6, children: [
                           for (final citation in reply.citations)

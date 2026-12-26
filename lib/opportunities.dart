@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'labels.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'domain.dart';
+import 'markdown_view.dart';
 import 'theme.dart';
 import 'worksheets.dart';
 import 'workspace.dart';
@@ -160,7 +161,7 @@ class _Detail extends StatelessWidget {
                 content: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      SelectableText(result.brief),
+                      PulseMarkdown(result.brief),
                       if (!result.sent && !w.demo)
                         ExpansionTile(
                             title: Text(context.l10n.bundle),
