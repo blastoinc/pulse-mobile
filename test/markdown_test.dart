@@ -146,4 +146,15 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Cannot open link'), findsOneWidget);
   });
+
+  testWidgets('Shows a localized error when launching a link throws',
+      (tester) async {
+    await tester.pumpWidget(host(PulseMarkdown(
+        '[Mail](mailto:help@blasto.dev)',
+        launch: (_) async => throw Exception('no mail app'))));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Mail'));
+    await tester.pumpAndSettle();
+    expect(find.text('Cannot open link'), findsOneWidget);
+  });
 }

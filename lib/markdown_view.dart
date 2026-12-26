@@ -18,8 +18,13 @@ Future<void> openMarkdownLink(BuildContext context, String? href,
   final uri = markdownLink(href);
   if (uri == null) return;
   final error = context.l10n.cannotOpenLink;
-  final opened = await (launch ??
-      (uri) => launchUrl(uri, mode: LaunchMode.externalApplication))(uri);
+  var opened = false;
+  try {
+    opened = await (launch ??
+        (uri) => launchUrl(uri, mode: LaunchMode.externalApplication))(uri);
+  } catch (_) {
+    opened = false;
+  }
   if (!opened && context.mounted) notice(context, error);
 }
 
