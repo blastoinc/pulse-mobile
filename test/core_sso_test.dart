@@ -444,6 +444,12 @@ void main() {
       await t.pumpAndSettle();
     }
 
+    Future<void> openSettings(WidgetTester t) async {
+      await t.tap(find.byTooltip('Account'));
+      await t.pumpAndSettle();
+      await tap(t, find.text('Settings').first);
+    }
+
     // Delivers a link the way the platform does.
     Future<void> receive(WidgetTester t, String link) async {
       await t.binding.defaultBinaryMessenger.handlePlatformMessage(
@@ -488,7 +494,7 @@ void main() {
       expect(find.text('New research run'), findsOneWidget);
       expect(store.prefs.getKeys(), {'language', 'url'});
 
-      await tap(t, find.text('Settings').first);
+      await openSettings(t);
       await tap(t, find.text('Sign out of all Blasto apps'));
       expect(fake.to('/api/auth/logout').single.headers['Authorization'],
           'Bearer access-1');
@@ -520,7 +526,7 @@ void main() {
     testWidgets('sign-out warns when the browser cannot open', (t) async {
       await signIn(t);
       canOpen = false;
-      await tap(t, find.text('Settings').first);
+      await openSettings(t);
       await tap(t, find.text('Sign out of all Blasto apps'));
       expect(coreButton, findsOneWidget);
       expect(find.textContaining('could not be confirmed'), findsOneWidget);
@@ -541,7 +547,7 @@ void main() {
     testWidgets('switching servers keeps other Blasto apps signed in',
         (t) async {
       await signIn(t);
-      await tap(t, find.text('Settings').first);
+      await openSettings(t);
       await tap(t, find.text('Switch server'));
       expect(coreButton, findsOneWidget);
       expect(fake.to('/api/auth/logout'), isEmpty);
@@ -579,7 +585,7 @@ void main() {
         expect(fake.to('/api/settings').first.headers['Authorization'],
             'Bearer legacy');
 
-        await tap(t, find.text('Settings').first);
+        await openSettings(t);
         await tap(t, find.text('Sign out'));
         expect(fake.to('/api/auth/logout'), hasLength(1));
         expect(fake.to('/token'), isEmpty);

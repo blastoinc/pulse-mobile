@@ -4,6 +4,7 @@ import 'labels.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'domain.dart';
 import 'theme.dart';
+import 'worksheets.dart';
 import 'workspace.dart';
 
 class Opportunities extends StatefulWidget {
@@ -92,7 +93,8 @@ class _OpportunitiesState extends State<Opportunities> {
                           Text(o.targetCustomer,
                               style: TextStyle(
                                   color: PulseTokens.of(context).muted))
-                        ]))))
+                        ])))),
+      Worksheets(widget.w)
     ]);
   }
 }

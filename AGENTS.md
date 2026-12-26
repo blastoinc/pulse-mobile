@@ -2,7 +2,7 @@
 
 Keep API models and wire requests aligned with blastoinc/pulse. Check the server service contract and route handlers before changing endpoints. Update spec/service.blastospec and tests alongside client changes.
 
-Keep the four workspace tabs usable in Demo Mode without network access. Use Concept 06 light and Concept 03 dark tokens from blastoinc/branding, persist theme_preference as system, light or dark, and keep the distinct Android and iOS identifiers. Keep credentials out of logs, preferences and fixtures.
+Keep Discover and Opportunities usable without network access in debug Demo Mode. Hide Demo Mode in customer release builds. Keep it for store review only with STORE_REVIEW=true. Put Settings in the Account menu and list worksheets in Opportunities. Use Concept 06 light and Concept 03 dark tokens from blastoinc/branding, persist theme_preference as system, light or dark, and keep the distinct Android and iOS identifiers. Keep credentials out of logs, preferences and fixtures.
 
 Use Dart 3.4-compatible syntax and flutter_lints 6. Leave Flutter commands to GitHub Actions on Flutter 3.47.9. Cover domain calculations, request and response formats, and user journeys in test/.
 
@@ -20,7 +20,7 @@ Every PR must localize all UI and demo copy through AppLocalizations in both lib
 
 ## Help & Docs
 
-Keep helpVersion, the six stable article IDs and both ARB snapshots aligned with blastoinc/pulse src/help.ts and its locale catalogs. Keep mobile instructions separate from web steps. Route authenticated Help through Pulse. Keep signed-out and Demo Mode help local and chat history in memory only. Update spec/service.blastospec and test/help_test.dart with contract changes.
+Keep helpVersion, the six stable article IDs and both ARB snapshots aligned with blastoinc/pulse src/help.ts and its locale catalogs. Keep mobile instructions separate from web steps. Route authenticated Help through Pulse. Keep signed-out help local and chat history in memory only. Update spec/service.blastospec and test/help_test.dart with contract changes.
 
 ## Customer releases
 

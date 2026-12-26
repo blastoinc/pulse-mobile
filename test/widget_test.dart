@@ -13,6 +13,29 @@ Future<void> tapLabel(WidgetTester tester, String label) async {
   await tester.pumpAndSettle();
 }
 
+Future<void> openAccountSettings(WidgetTester tester,
+    {String account = 'Account', String settings = 'Settings'}) async {
+  await tester.tap(find.byTooltip(account));
+  await tester.pumpAndSettle();
+  await tapLabel(tester, settings);
+}
+
+Future<void> openSampleWorksheet(WidgetTester tester) async {
+  final target = find.byKey(const ValueKey('worksheet-sample'));
+  await Scrollable.ensureVisible(tester.element(target), alignment: 0.5);
+  await tester.pumpAndSettle();
+  await tester.tap(target);
+  await tester.pumpAndSettle();
+}
+
+Future<void> closeSettings(WidgetTester tester) async {
+  final navigator = tester.state<NavigatorState>(find.byType(Navigator).first);
+  if (navigator.canPop()) {
+    navigator.pop();
+    await tester.pumpAndSettle();
+  }
+}
+
 Future<void> start(WidgetTester tester) async {
   SharedPreferences.setMockInitialValues({});
   final prefs = await SharedPreferences.getInstance();
@@ -27,6 +50,10 @@ Future<void> start(WidgetTester tester) async {
 
 void main() {
   setUpAll(initializeDates);
+  test('Debug builds still offer Demo Mode', () {
+    expect(offerDemoMode, isTrue);
+  });
+
   testWidgets('Only signup requires an invite and offers the waitlist',
       (tester) async {
     SharedPreferences.setMockInitialValues({});
@@ -61,17 +88,18 @@ void main() {
   testWidgets('Change language offline and persist it across app restarts',
       (tester) async {
     await start(tester);
-    await tapLabel(tester, 'Settings');
+    await openAccountSettings(tester);
     await tapLabel(tester, 'System Default');
     await tester.tap(find.text('Español').last);
     await tester.pumpAndSettle();
     expect(find.text('Idioma'), findsOneWidget);
+    await closeSettings(tester);
     await tapLabel(tester, 'Explorar');
     expect(find.text('Nueva investigación'), findsOneWidget);
     await tapLabel(tester, 'Oportunidades');
-    expect(find.text('Cola de recuperación'), findsOneWidget);
-    await tapLabel(tester, 'Fichas');
-    await tapLabel(tester, 'Cola de recuperación');
+    expect(find.text('Cola de recuperación'), findsWidgets);
+    expect(find.text('Fichas de planificación'), findsOneWidget);
+    await openSampleWorksheet(tester);
     expect(find.text('25% completado · decisiones guardadas'), findsOneWidget);
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getString('language'), 'es');
@@ -81,17 +109,18 @@ void main() {
     expect(find.text('Modo de demostración'), findsOneWidget);
   });
 
-  testWidgets('Demo spans all four tabs and launches a research run',
+  testWidgets('Demo spans Discover and Opportunities and launches a research run',
       (tester) async {
     await start(tester);
+    expect(find.text('Worksheets'), findsNothing);
+    expect(find.text('Settings'), findsNothing);
     await tapLabel(tester, 'Run research');
     expect(find.text('Patient intake'), findsWidgets);
     expect(find.textContaining('Healthcare · 5 opportunities'), findsOneWidget);
     await tapLabel(tester, 'Opportunities');
     expect(find.text('Ranked opportunities'), findsOneWidget);
-    await tapLabel(tester, 'Worksheets');
     expect(find.text('Planning Worksheets'), findsOneWidget);
-    await tapLabel(tester, 'Settings');
+    await openAccountSettings(tester);
     expect(find.text('Setup walkthrough'), findsOneWidget);
     await tapLabel(tester, 'Dark');
     expect(Theme.of(tester.element(find.text('Dark'))).brightness,
@@ -101,6 +130,7 @@ void main() {
         const Color(0xFF141318));
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getString('theme_preference'), 'dark');
+    await closeSettings(tester);
     await tapLabel(tester, 'Discover');
     expect(find.text('Recent research runs'), findsOneWidget);
   });
@@ -118,8 +148,8 @@ void main() {
   testWidgets('Confirm worksheet recommendations and preview Markdown',
       (tester) async {
     await start(tester);
-    await tapLabel(tester, 'Worksheets');
-    await tapLabel(tester, 'Recovery queue');
+    await tapLabel(tester, 'Opportunities');
+    await openSampleWorksheet(tester);
     expect(find.text('25% complete · saved decisions'), findsOneWidget);
     await tapLabel(tester, '2  What evidence can you collect?');
     await tapLabel(tester, 'Time logs');

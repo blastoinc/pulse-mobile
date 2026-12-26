@@ -20,7 +20,7 @@ Every PR must localize all UI and demo copy through AppLocalizations in both lib
 
 ## Help & Docs
 
-Keep helpVersion, the six stable article IDs and both ARB snapshots aligned with blastoinc/pulse src/help.ts and its locale catalogs. Keep mobile instructions separate from web steps. Route authenticated Help through Pulse. Keep signed-out and Demo Mode help local and chat history in memory only. Update spec/service.blastospec and test/help_test.dart with contract changes.
+Keep helpVersion, the six stable article IDs and both ARB snapshots aligned with blastoinc/pulse src/help.ts and its locale catalogs. Keep mobile instructions separate from web steps. Route authenticated Help through Pulse. Keep signed-out help local and chat history in memory only. Update spec/service.blastospec and test/help_test.dart with contract changes.
 
 ## Customer releases
 

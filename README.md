@@ -4,18 +4,17 @@ The official Android and iOS app for [Blasto Pulse](https://pulse.blasto.dev), b
 
 Existing users can **Sign in** with email and password. **Initial Setup** (first owner) and **Register** require an invite code. Without a code, choose **Need an invite? Request waitlist access** on either form. Enter your name and email. Company and use case are optional. Your request stays pending until reviewed. Once you receive a code, return to the same signup form.
 
-If the server uses Blasto Core, choose **Sign in with Blasto Core**. One login in the system browser works across Blasto apps, and **Settings → Sign out of all Blasto apps** ends it everywhere. Email and password sign-in keeps working.
+If the server uses Blasto Core, choose **Sign in with Blasto Core**. One login in the system browser works across Blasto apps, and **Account → Settings → Sign out of all Blasto apps** ends it everywhere. Email and password sign-in keeps working.
 
-Choose **Demo Mode** on the sign-in screen to explore a logistics workspace without a server. Run a second study with the prefilled clinic intake example. Demo edits last until you leave the workspace. Demo handoffs only show a preview.
+Customer release builds do not offer Demo Mode on the sign-in screen. Store review builds can keep it with `--dart-define=STORE_REVIEW=true`. Debug builds still offer Demo Mode for local checks. Demo handoffs only show a preview.
 
-The app uses the locked Blasto Inc themes: Concept 06 Iridescent Horizon in light mode and Concept 03 Dusk Atelier in dark mode. **Settings → Appearance** stores `theme_preference` as System, Light or Dark. System follows the device. When you are signed in and Core profile sync is available, Pulse keeps that preference on the Core profile.
+The app uses the locked Blasto Inc themes: Concept 06 Iridescent Horizon in light mode and Concept 03 Dusk Atelier in dark mode. **Account → Settings → Appearance** stores `theme_preference` as System, Light or Dark. System follows the device. When you are signed in and Core profile sync is available, Pulse keeps that preference on the Core profile.
 
-| Tab | What you can do |
+| Place | What you can do |
 | --- | --- |
 | Discover | Choose research lenses and a model, answer clarifying prompts, run research, and challenge an entire run. |
-| Opportunities | Search, filter, inspect five scoring signals, run Devil's Advocate, manage tags and teammates, create plans, and send briefs. |
-| Worksheets | Review recommended choices, add notes, apply decisions, and copy saved Markdown. |
-| Settings | Check setup and licensing, configure services and email notifications, choose System, Light or Dark, and switch servers. |
+| Opportunities | Search, filter, inspect five scoring signals, run Devil's Advocate, manage tags and teammates, create and edit worksheets, and send briefs. |
+| Account | Open Settings to check setup and licensing, configure services and email notifications, choose System, Light or Dark, and switch servers. |
 
 See [setup and release instructions](docs/SETUP.md) and the [Blasto v5 service contract](spec/service.blastospec).
 
@@ -33,4 +32,4 @@ The app offers Core sign-in when the server reports `sso_enabled` at `/api/auth/
 
 ## Voice & Car Mode
 
-Open **Settings → Voice & Car Mode** in Demo Mode to try English and Spanish commands, choose automatic readout and check the phone bridge. Live handoffs send immediately. See the [CarPlay, Siri and Android Auto guide](docs/CAR_VOICE.md) for shortcuts, permissions, platform eligibility and testing.
+Open **Account → Settings → Voice & Car Mode** after you sign in to try English and Spanish commands, choose automatic readout and check the phone bridge. Live handoffs send immediately. See the [CarPlay, Siri and Android Auto guide](docs/CAR_VOICE.md) for shortcuts, permissions, platform eligibility and testing.
