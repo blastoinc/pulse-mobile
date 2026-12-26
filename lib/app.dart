@@ -416,11 +416,12 @@ class _AccessState extends State<_Access> {
   }
 
   Future<void> connect() async {
+    final language = context.l10n.localeName;
     if (signup && invite.trim().isEmpty) {
       throw DisplayError(context.l10n.inviteRequired);
     }
     final endpoints = await locate();
-    final api = widget.open(endpoints.pulse, language: context.l10n.localeName);
+    final api = widget.open(endpoints.pulse, language: language);
     try {
       if (mode == 'Forgot Password') {
         await api.forgotPassword(email.trim());
