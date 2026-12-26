@@ -116,7 +116,7 @@
       "bundle_identifier": "dev.blasto.pulseMobile",
       "signing": "app_store",
       "app_store_connect": "blasto_asc",
-      "publish": "Upload the signed IPA and submit to TestFlight Internal Testers",
+      "publish": "Upload the signed IPA and submit to TestFlight. Do not assign Internal Testers; that group already has access to all builds.",
       "build_number": "Codemagic PROJECT_BUILD_NUMBER"
     },
     "android": {

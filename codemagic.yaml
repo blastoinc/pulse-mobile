@@ -27,8 +27,6 @@ workflows:
       app_store_connect:
         auth: integration
         submit_to_testflight: true
-        beta_groups:
-          - Internal Testers
 
   android-release:
     name: Android Release
