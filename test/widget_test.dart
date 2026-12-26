@@ -127,6 +127,10 @@ void main() {
     expect(find.text('Planning Worksheets'), findsOneWidget);
     await openAccountSettings(tester);
     expect(find.text('Setup walkthrough'), findsOneWidget);
+    expect(find.text('Blasto Core'), findsNothing);
+    await tapLabel(tester, 'Setup walkthrough');
+    expect(find.text('Blasto Core'), findsWidgets);
+    await tapLabel(tester, 'Setup walkthrough');
     await tapLabel(tester, 'Dark');
     expect(Theme.of(tester.element(find.text('Dark'))).brightness,
         Brightness.dark);
