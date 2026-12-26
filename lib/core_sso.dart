@@ -10,6 +10,12 @@ import 'domain.dart';
 const coreClientId = 'pulse-mobile';
 const coreRedirectUri = 'blasto-pulse://auth/callback';
 const coreLoginPath = '/api/auth/sso/login';
+const blastoMobileClients = {
+  'pulse-mobile',
+  'vibe-mobile',
+  'bots-mobile',
+  'command-center-mobile',
+};
 
 /// Opens the system browser, which holds the login that Blasto apps share.
 Future<bool> openBrowser(Uri url) =>
@@ -246,9 +252,11 @@ Future<_Tokens> _requestTokens(
   Map<String, String> fields, {
   String? nonce,
   String? subject,
+  String clientId = coreClientId,
+  bool shared = false,
 }) async {
   final response = await _fetch(client, provider.token, {
-    'client_id': coreClientId,
+    'client_id': clientId,
     ...fields,
   });
   final data = _object(response.bodyBytes);
@@ -273,7 +281,8 @@ Future<_Tokens> _requestTokens(
     access: access,
     id: id,
     refresh: refresh is String && _text(refresh) ? refresh : null,
-    subject: _subject(id, provider.issuer, nonce: nonce, subject: subject),
+    subject: _subject(id, provider.issuer,
+        nonce: nonce, subject: subject, shared: shared),
     expires: DateTime.now().add(
       Duration(seconds: seconds is num && seconds > 0 ? seconds.toInt() : 300),
     ),
@@ -283,27 +292,59 @@ Future<_Tokens> _requestTokens(
 // The ID token comes straight from the token endpoint over TLS, which OpenID
 // Connect Core 3.1.3.7 accepts in place of a signature check. Pulse
 // checks the access token with Core itself.
-String _subject(String token, String issuer, {String? nonce, String? subject}) {
-  const invalid = CoreSsoException('Invalid Core ID token');
+Json idTokenClaims(String token) {
   final parts = token.split('.');
-  if (parts.length != 3) throw invalid;
-  final Json claims;
+  if (parts.length != 3) return const {};
   try {
-    claims = _object(base64Url.decode(base64Url.normalize(parts[1])));
+    return _object(base64Url.decode(base64Url.normalize(parts[1])));
   } on FormatException {
-    throw invalid;
+    return const {};
   }
+}
+
+String issuingClient(String token) {
+  final claims = idTokenClaims(token);
+  final party = claims['azp'];
+  if (party is String && blastoMobileClients.contains(party)) return party;
+  final audience = claims['aud'];
+  if (audience is String && blastoMobileClients.contains(audience)) {
+    return audience;
+  }
+  if (audience is List) {
+    for (final value in audience) {
+      if (value is String && blastoMobileClients.contains(value)) return value;
+    }
+  }
+  return coreClientId;
+}
+
+bool _audienceOk(Object? audience, Object? party, {required bool shared}) {
+  bool allowed(Object? value) =>
+      value == coreClientId ||
+      shared && value is String && blastoMobileClients.contains(value);
+  final audienceOk = allowed(audience) ||
+      audience is List && audience.any(allowed);
+  final partyOk = party == null || allowed(party);
+  return audienceOk && partyOk;
+}
+
+String _subject(String token, String issuer,
+    {String? nonce,
+    String? subject,
+    bool shared = false,
+    bool allowExpired = false}) {
+  const invalid = CoreSsoException('Invalid Core ID token');
+  final claims = idTokenClaims(token);
+  if (claims.isEmpty) throw invalid;
   final Object? audience = claims['aud'],
       party = claims['azp'],
       expires = claims['exp'],
       found = claims['sub'];
   final now = DateTime.now().millisecondsSinceEpoch / 1000;
   if (claims['iss'] != issuer ||
-      !(audience == coreClientId ||
-          audience is List && audience.contains(coreClientId)) ||
-      party != null && party != coreClientId ||
+      !_audienceOk(audience, party, shared: shared) ||
       expires is! num ||
-      expires < now - 300 ||
+      !allowExpired && expires < now - 300 ||
       nonce != null && claims['nonce'] != nonce ||
       found is! String ||
       found.isEmpty ||
@@ -313,11 +354,14 @@ String _subject(String token, String issuer, {String? nonce, String? subject}) {
   return found;
 }
 
-/// The Core tokens of a signed-in workspace. They live in memory only.
+/// The Core tokens of a signed-in workspace.
 class CoreSession {
-  CoreSession._(this.provider, this._client, this._tokens);
+  CoreSession._(this.provider, this._client, this._tokens,
+      {this.clientId = coreClientId, this.shared = false});
   final CoreProvider provider;
   final http.Client _client;
+  final String clientId;
+  final bool shared;
   _Tokens _tokens;
   Future<void>? _refreshing;
   bool _closed = false;
@@ -325,8 +369,44 @@ class CoreSession {
   /// Called once if Core ends the session, such as after a sign-out elsewhere.
   void Function()? onEnded;
 
+  /// Called after a successful renewal so the shared account store can update.
+  void Function()? onRenewed;
+
   String get accessToken => _tokens.access;
+  String get idToken => _tokens.id;
+  String? get refreshToken => _tokens.refresh;
+  String get subject => _tokens.subject;
+  DateTime get expires => _tokens.expires;
   Uri? get logoutUrl => provider.logoutUrl(idToken: _tokens.id);
+
+  /// Restores a Core session saved by this app or a sibling Blasto app.
+  factory CoreSession.restore(
+    CoreProvider provider,
+    http.Client client, {
+    required String accessToken,
+    required String idToken,
+    String? refreshToken,
+    required DateTime expires,
+  }) {
+    final subject = _subject(idToken, provider.issuer,
+        shared: true,
+        allowExpired: refreshToken != null && refreshToken.isNotEmpty);
+    return CoreSession._(
+      provider,
+      client,
+      (
+        access: accessToken,
+        id: idToken,
+        refresh: refreshToken != null && refreshToken.isNotEmpty
+            ? refreshToken
+            : null,
+        subject: subject,
+        expires: expires,
+      ),
+      clientId: issuingClient(idToken),
+      shared: true,
+    );
+  }
 
   /// Stops renewals, so a late answer cannot restore the session.
   void close() => _closed = true;
@@ -360,9 +440,12 @@ class CoreSession {
             'grant_type': 'refresh_token',
             'refresh_token': token,
           },
-          subject: current.subject);
+          subject: current.subject,
+          clientId: clientId,
+          shared: shared);
       if (_closed) throw ended;
       _tokens = next;
+      onRenewed?.call();
     } on CoreSsoException catch (error) {
       if (error.refused && !_closed) {
         _closed = true;

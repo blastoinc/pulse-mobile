@@ -15,10 +15,11 @@ class Settings extends StatefulWidget {
   final LocaleController languages;
   final ThemeController themes;
   final void Function([String? message]) exit;
+  final Future<void> Function()? signedOut;
   final Future<bool> Function(Uri) browse;
   const Settings(
       this.w, this.voice, this.languages, this.themes, this.exit,
-      {super.key, this.browse = openBrowser});
+      {super.key, this.browse = openBrowser, this.signedOut});
   @override
   State<Settings> createState() => _SettingsState();
 }
@@ -62,6 +63,9 @@ class _SettingsState extends State<Settings> {
       }
     }
     if (!mounted) return;
+    if (widget.signedOut != null) {
+      await widget.signedOut!();
+    }
     widget.exit(ended
         ? null
         : shared

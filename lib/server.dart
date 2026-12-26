@@ -125,6 +125,24 @@ class PulseClient {
     core = await attempt.exchange(code, _http);
   }
 
+  /// Restores a shared Core session from another Blasto app or a previous launch.
+  Future<void> restoreCore({
+    required String accessToken,
+    required String idToken,
+    String? refreshToken,
+    required DateTime expires,
+  }) async {
+    core = CoreSession.restore(
+      await CoreProvider.find(baseUrl, _http),
+      _http,
+      accessToken: accessToken,
+      idToken: idToken,
+      refreshToken: refreshToken,
+      expires: expires,
+    );
+    await core!.ensureFresh();
+  }
+
   Future<String> _send(String path, String method, Json? data) async {
     final grants = _switcher;
     final session = path == 'v1/waitlist' ? null : core;

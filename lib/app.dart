@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'blasto_accounts.dart';
 import 'blasto_url.dart';
 import 'car_voice.dart';
 import 'core_sso.dart';
@@ -30,11 +31,14 @@ class PulseApp extends StatefulWidget {
   final ServerStore store;
   final OpenServer open;
   final Future<bool> Function(Uri) browse;
-  const PulseApp(
+  final BlastoAccountStore accounts;
+  PulseApp(
       {super.key,
       required this.store,
       this.open = PulseClient.new,
-      this.browse = openBrowser});
+      this.browse = openBrowser,
+      BlastoAccountStore? accounts})
+      : accounts = accounts ?? ChannelBlastoAccountStore();
   @override
   State<PulseApp> createState() => _PulseAppState();
 }
@@ -45,11 +49,128 @@ class _PulseAppState extends State<PulseApp> with WidgetsBindingObserver {
   /// Explains on the sign-in screen why the last session ended.
   String? farewell;
 
+  BlastoAccountBook book = const BlastoAccountBook();
+  bool restoring = true;
+  bool adding = false;
+
   @override
   void initState() {
     super.initState();
     // Registered before the navigator, which would treat a callback as a route.
     WidgetsBinding.instance.addObserver(this);
+    unawaited(restoreAccounts());
+  }
+
+  Future<void> restoreAccounts() async {
+    book = await widget.accounts.load();
+    final active = book.active;
+    if (active != null && workspace == null && !adding) {
+      try {
+        await resumeAccount(active);
+      } on Exception {
+        // Keep the saved account and show sign-in if it cannot be restored.
+      }
+    }
+    if (mounted) setState(() => restoring = false);
+  }
+
+  Future<void> persistAccount(PulseClient api, String blastoUrl,
+      {String email = ''}) async {
+    final current = book.accounts.where((account) =>
+        account.id ==
+        accountFromClient(api, blastoUrl, email: email).id);
+    final saved = accountFromClient(api, blastoUrl,
+        email: email,
+        addedAt: current.isEmpty ? null : current.first.addedAt);
+    book = book.upsert(saved);
+    await widget.accounts.save(book);
+    api.core?.onRenewed = () {
+      unawaited(persistAccount(api, blastoUrl, email: email));
+    };
+  }
+
+  Future<void> resumeAccount(BlastoAccount account) async {
+    final language = widget.store.language;
+    final probe = widget.open(account.blastoUrl, language: language);
+    late final BlastoEndpoints endpoints;
+    try {
+      endpoints = await resolveBlastoUrl(account.blastoUrl, probe.transport);
+    } finally {
+      probe.close();
+    }
+    final api = widget.open(endpoints.pulse, language: language);
+    try {
+      if (account.usesCore) {
+        final expires = DateTime.tryParse(account.expiresAt) ?? DateTime.now();
+        await api.restoreCore(
+          accessToken: account.accessToken,
+          idToken: account.idToken,
+          refreshToken: account.refreshToken,
+          expires: expires,
+        );
+      } else {
+        api.token = account.accessToken;
+      }
+      final w = Workspace(api);
+      try {
+        await w.load();
+      } on DisplayError {
+        if (!api.switcher.suspended) rethrow;
+      }
+      await widget.store.saveUrl(api.baseUrl);
+      await widget.store.saveBlastoUrl(account.blastoUrl);
+      await persistAccount(api, account.blastoUrl, email: account.email);
+      if (!mounted) {
+        w.dispose();
+        return;
+      }
+      enter(w);
+    } catch (_) {
+      api.close();
+      rethrow;
+    }
+  }
+
+  Future<void> switchAccount(String id) async {
+    final next = book.accounts.where((account) => account.id == id);
+    if (next.isEmpty) return;
+    book = book.activate(id);
+    await widget.accounts.save(book);
+    exit();
+    try {
+      await resumeAccount(next.first);
+    } on Exception {
+      if (mounted) setState(() {});
+    }
+  }
+
+  Future<void> addAccount() async {
+    adding = true;
+    exit();
+  }
+
+  Future<void> forgetActiveAccount() async {
+    final active = book.active;
+    if (active == null) return;
+    book = book.remove(active.id);
+    await widget.accounts.save(book);
+  }
+
+  Future<void> signOutAccount() async {
+    final api = workspace?.client;
+    try {
+      await api?.logout();
+    } catch (_) {}
+    await forgetActiveAccount();
+    final next = book.active;
+    exit();
+    if (next != null) {
+      try {
+        await resumeAccount(next);
+      } on Exception {
+        if (mounted) setState(() {});
+      }
+    }
   }
 
   @override
@@ -93,6 +214,7 @@ class _PulseAppState extends State<PulseApp> with WidgetsBindingObserver {
   }
 
   void enter(Workspace w) {
+    adding = false;
     workspace = w;
     final grants = w.client?.switcher;
     grants?.addListener(grantsChanged);
@@ -103,7 +225,8 @@ class _PulseAppState extends State<PulseApp> with WidgetsBindingObserver {
     farewell = null;
     w.client?.core?.onEnded = () {
       if (mounted && workspace == w) {
-        exit(lookupAppLocalizations(languages.locale).coreEnded);
+        unawaited(signOutAccount());
+        farewell = lookupAppLocalizations(languages.locale).coreEnded;
       }
     };
     languages.attach(w.client);
@@ -140,8 +263,9 @@ class _PulseAppState extends State<PulseApp> with WidgetsBindingObserver {
     final w = workspace;
     final grants = w?.client?.switcher;
     final suspended = grants?.suspended == true;
-    Widget settings(Workspace active) =>
-        Settings(active, voice, languages, themes, exit, browse: widget.browse);
+    Widget settings(Workspace active) => Settings(
+        active, voice, languages, themes, exit,
+        browse: widget.browse, signedOut: forgetActiveAccount);
 
     void openSettings(BuildContext context, Workspace active) {
       FocusManager.instance.primaryFocus?.unfocus();
@@ -165,9 +289,27 @@ class _PulseAppState extends State<PulseApp> with WidgetsBindingObserver {
         theme: pulseTheme(false),
         darkTheme: pulseTheme(true),
         themeMode: themes.mode,
-        home: w == null
+        home: restoring
+            ? const Scaffold(body: Center(child: CircularProgressIndicator()))
+            : w == null
             ? _Access(widget.store, enter, widget.open, widget.browse,
-                callbacks.stream, farewell)
+                callbacks.stream, farewell, persistAccount,
+                adding: adding,
+                onCancelAdd: adding
+                    ? () async {
+                        adding = false;
+                        final active = book.active;
+                        if (active != null) {
+                          try {
+                            await resumeAccount(active);
+                          } on Exception {
+                            if (mounted) setState(() {});
+                          }
+                        } else if (mounted) {
+                          setState(() {});
+                        }
+                      }
+                    : null)
             : ListenableBuilder(
                 listenable: w,
                 builder: (context, child) => Scaffold(
@@ -206,13 +348,46 @@ class _PulseAppState extends State<PulseApp> with WidgetsBindingObserver {
                                 onSelected: (value) {
                                   if (value == 'settings') {
                                     openSettings(context, w);
+                                  } else if (value == 'add') {
+                                    unawaited(addAccount());
+                                  } else if (value == 'signOut') {
+                                    unawaited(signOutAccount());
+                                  } else if (value.startsWith('account:')) {
+                                    unawaited(switchAccount(
+                                        value.substring('account:'.length)));
                                   }
                                 },
-                                itemBuilder: (context) => [
+                                itemBuilder: (context) {
+                                  final l = context.l10n;
+                                  final active = book.active;
+                                  return [
+                                    if (!w.demo && active != null)
                                       PopupMenuItem(
-                                          value: 'settings',
-                                          child: Text(context.l10n.settings))
-                                    ])
+                                          enabled: false,
+                                          child: Text(active.label.isEmpty
+                                              ? l.account
+                                              : active.label)),
+                                    if (!w.demo)
+                                      for (final account in book.accounts)
+                                        if (account.id != active?.id)
+                                          PopupMenuItem(
+                                              value: 'account:${account.id}',
+                                              child: Text(account.label.isEmpty
+                                                  ? account.email
+                                                  : account.label)),
+                                    if (!w.demo)
+                                      PopupMenuItem(
+                                          value: 'add',
+                                          child: Text(l.addAnotherAccount)),
+                                    PopupMenuItem(
+                                        value: 'settings',
+                                        child: Text(l.settings)),
+                                    if (!w.demo)
+                                      PopupMenuItem(
+                                          value: 'signOut',
+                                          child: Text(l.signOut)),
+                                  ];
+                                })
                         ]),
                     body: SafeArea(
                         child: suspended ? settings(w) : IndexedStack(index: index, children: [
@@ -243,8 +418,13 @@ class _Access extends StatefulWidget {
   final Future<bool> Function(Uri) browse;
   final Stream<Uri> callbacks;
   final String? message;
+  final Future<void> Function(PulseClient api, String blastoUrl, {String email})
+      persist;
+  final bool adding;
+  final Future<void> Function()? onCancelAdd;
   const _Access(this.store, this.enter, this.open, this.browse, this.callbacks,
-      this.message);
+      this.message, this.persist,
+      {this.adding = false, this.onCancelAdd});
   @override
   State<_Access> createState() => _AccessState();
 }
@@ -381,8 +561,10 @@ class _AccessState extends State<_Access> {
       }
     }
     await widget.store.saveUrl(api.baseUrl);
-    await widget.store.saveBlastoUrl(
-        url.trim().isEmpty ? api.baseUrl : normalizeBlastoUrl(url));
+    final blastoUrl =
+        url.trim().isEmpty ? api.baseUrl : normalizeBlastoUrl(url);
+    await widget.store.saveBlastoUrl(blastoUrl);
+    await widget.persist(api, blastoUrl, email: email.trim());
     if (!mounted) {
       w.dispose();
       return;
@@ -520,6 +702,12 @@ class _AccessState extends State<_Access> {
                                   Text(l.oneSignIn,
                                       textAlign: TextAlign.center,
                                       style: TextStyle(color: tokens.muted)),
+                                  if (widget.adding &&
+                                      widget.onCancelAdd != null)
+                                    TextButton(
+                                        onPressed: () =>
+                                            unawaited(widget.onCancelAdd!()),
+                                        child: Text(l.cancel)),
                                   if (finishing || coreAttempt != null) ...[
                                     const SizedBox(height: 8),
                                     Text(

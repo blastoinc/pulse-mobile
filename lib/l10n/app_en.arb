@@ -42,6 +42,7 @@
   "blastoUrlHint": "blasto.yourdomain.com",
   "oneSignIn": "One sign-in works across all Blasto apps.",
   "moreOptions": "More options",
+  "addAnotherAccount": "Add another account",
   "needBlastoUrl": "Enter your Blasto URL.",
   "pulseMissing": "Could not find Blasto Pulse at that address.",
   "coreUnavailable": "Blasto Core sign-in is not available for this address. Open More options to use email.",

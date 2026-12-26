@@ -42,6 +42,7 @@
   "blastoUrlHint": "blasto.yourdomain.com",
   "oneSignIn": "Un solo inicio de sesión funciona en todas las aplicaciones de Blasto.",
   "moreOptions": "Más opciones",
+  "addAnotherAccount": "Agregar otra cuenta",
   "needBlastoUrl": "Introduzca su URL de Blasto.",
   "pulseMissing": "No se encontró Blasto Pulse en esa dirección.",
   "coreUnavailable": "El inicio de sesión con Blasto Core no está disponible para esta dirección. Abra Más opciones para usar el correo.",

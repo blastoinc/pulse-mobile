@@ -8,6 +8,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:pulse_mobile/app.dart';
+import 'package:pulse_mobile/blasto_accounts.dart';
 import 'package:pulse_mobile/core_sso.dart';
 import 'package:pulse_mobile/date_format.dart';
 import 'package:pulse_mobile/domain.dart';
@@ -412,6 +413,19 @@ void main() {
         'android:pathPrefix="/callback"',
       ),
     );
+    expect(manifest, contains('dev.blasto.permission.SHARED_ACCOUNTS'));
+    expect(manifest, contains('android:protectionLevel="signature"'));
+    expect(manifest, contains(r'${applicationId}.blasto_accounts'));
+    expect(manifest, contains('dev.blasto.vibe_app'));
+    expect(manifest, contains('dev.blasto.bots_app'));
+    expect(manifest, contains('dev.blasto.command.center'));
+    final entitlements =
+        File('ios/Runner/Runner.entitlements').readAsStringSync();
+    expect(entitlements, contains('keychain-access-groups'));
+    expect(entitlements, contains(r'$(AppIdentifierPrefix)dev.blasto.shared'));
+    final project =
+        File('ios/Runner.xcodeproj/project.pbxproj').readAsStringSync();
+    expect(project, contains('CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements'));
   });
 
   group('app', () {
@@ -493,7 +507,8 @@ void main() {
           'Bearer access-1');
       await receive(t, 'blasto-pulse://open');
       expect(find.text('New research run'), findsOneWidget);
-      expect(store.prefs.getKeys(), {'language', 'url'});
+      expect(store.prefs.getKeys(), {'language', 'url', 'blasto_url'});
+      expect(store.prefs.getKeys().any((key) => key.contains('token')), isFalse);
 
       await openSettings(t);
       await tap(t, find.text('Sign out of all Blasto apps'));
@@ -594,5 +609,93 @@ void main() {
         expect(find.text('Blasto URL'), findsOneWidget);
       });
     }
+
+    testWidgets('restores the active shared account on launch', (t) async {
+      final accounts = MemoryBlastoAccountStore(BlastoAccountBook(
+        activeAccountId: '$pulse|user',
+        accounts: [
+          BlastoAccount(
+            id: '$pulse|user',
+            blastoUrl: pulse,
+            email: 'user@example.org',
+            displayName: 'Casey',
+            accessToken: 'access-saved',
+            refreshToken: 'refresh-saved',
+            idToken: idToken(),
+            expiresAt: DateTime.now()
+                .toUtc()
+                .add(const Duration(hours: 1))
+                .toIso8601String(),
+            addedAt: DateTime.now().toUtc().toIso8601String(),
+          )
+        ],
+      ));
+      await t.pumpWidget(PulseApp(
+          store: store,
+          open: fake.open,
+          browse: (url) async {
+            opened.add(url);
+            return canOpen;
+          },
+          accounts: accounts));
+      await t.pumpAndSettle();
+      expect(find.text('New research run'), findsOneWidget);
+      expect(find.text('Blasto URL'), findsNothing);
+      expect(fake.to('/api/settings').first.headers['Authorization'],
+          'Bearer access-saved');
+    });
+
+    testWidgets('account menu switches accounts and can add another', (t) async {
+      final first = BlastoAccount(
+        id: '$pulse|user',
+        blastoUrl: pulse,
+        email: 'user@example.org',
+        displayName: 'Casey',
+        accessToken: 'legacy',
+        refreshToken: '',
+        idToken: '',
+        expiresAt: DateTime.now().toUtc().toIso8601String(),
+        addedAt: DateTime.now().toUtc().toIso8601String(),
+      );
+      final second = BlastoAccount(
+        id: '$pulse|other',
+        blastoUrl: pulse,
+        email: 'other@example.org',
+        displayName: 'Riley',
+        accessToken: 'legacy',
+        refreshToken: '',
+        idToken: '',
+        expiresAt: DateTime.now().toUtc().toIso8601String(),
+        addedAt: DateTime.now().toUtc().toIso8601String(),
+      );
+      final accounts = MemoryBlastoAccountStore(BlastoAccountBook(
+        activeAccountId: first.id,
+        accounts: [first, second],
+      ));
+      await t.pumpWidget(PulseApp(
+          store: store,
+          open: fake.open,
+          browse: (url) async {
+            opened.add(url);
+            return canOpen;
+          },
+          accounts: accounts));
+      await t.pumpAndSettle();
+      expect(find.text('New research run'), findsOneWidget);
+      await t.tap(find.byTooltip('Account'));
+      await t.pumpAndSettle();
+      expect(find.text('Casey'), findsOneWidget);
+      expect(find.text('Riley'), findsOneWidget);
+      expect(find.text('Add another account'), findsOneWidget);
+      expect(find.text('Sign out'), findsOneWidget);
+      await tap(t, find.text('Riley'));
+      expect(accounts.book.activeAccountId, second.id);
+      expect(find.text('New research run'), findsOneWidget);
+      await t.tap(find.byTooltip('Account'));
+      await t.pumpAndSettle();
+      await tap(t, find.text('Add another account'));
+      expect(find.text('Blasto URL'), findsOneWidget);
+      expect(find.text('Sign in with Blasto Core'), findsOneWidget);
+    });
   });
 }
