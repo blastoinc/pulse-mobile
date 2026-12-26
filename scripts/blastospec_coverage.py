@@ -14,7 +14,7 @@ CHECKS = ["coverage_check", "require_spec", "cross_repo", "scheduled_review", "p
 LEVELS = ["off", "warn", "required"]
 SETTINGS_FILE = "blastospec.enforcement.json"
 SKIP_DIRS = {".git", "node_modules", "vendor", "target", "build", "dist", "out", "coverage", ".dart_tool", ".build", "Pods", "spec", "docs", "test", "tests", "__pycache__", ".wrangler", "examples", "verification", ".github", "benchmarks"}
-SOURCE_EXT = {".js", ".mjs", ".cjs", ".ts", ".tsx", ".jsx", ".py", ".dart", ".rs", ".swift", ".kt"}
+SOURCE_EXT = {".js", ".mjs", ".cjs", ".ts", ".tsx", ".jsx", ".py", ".dart", ".rs", ".swift", ".kt", ".blasto"}
 METHODS = "GET|POST|PUT|PATCH|DELETE|WS|HEAD|OPTIONS"
 QUOTE = "[\"'\x60]"
 INTERP = r"\$(?:\w+|\{(?:[^{}]|\{[^}]*\})*\})"
@@ -92,7 +92,111 @@ def spec_paths(text):
     paths = {norm(m) for m in re.findall(r"/(?:api|v1)/[A-Za-z0-9_/:{}絵子$.-]*".replace("絵子", ""), text)}
     for m in re.finditer(r"\b(?:" + METHODS + r") (/\S+)", text):
         paths.add(norm(m.group(1).strip("\"',")))
+    for m in re.finditer(r'"path"\s*:\s*"(/[^"\s]*)"', text):
+        paths.add(norm(m.group(1)))
     return paths
+
+
+STRING = r'"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'|\x60(?:\\.|[^\x60\\])*\x60'
+
+
+def strip_comments(text):
+    return re.sub(STRING + r"|//[^\n]*|/\*.*?\*/", lambda m: "" if m.group(0).startswith("/") else m.group(0), text, flags=re.S)
+
+
+def blasto_code(text):
+    """Drop comments and top-level test(...) assertions, which also name routes that must not exist."""
+    return re.sub(r"^test\((?:" + STRING + r"|[^\"'\x60;])*;", "", strip_comments(text), flags=re.M)
+
+
+def blasto_routes(text):
+    """Yield (method, path) for every route in a .blasto source.
+
+    A path that ends with * is a prefix. A path without a leading slash belongs to a route
+    table that is mounted elsewhere, such as "GET approvals" under /api/admin/trust/.
+    """
+    code = blasto_code(text)
+    found = []
+    path = r"(/[^\"'\x60\s]*)"
+    name = r"(?:\w+\.)*(?:pathname|path)\b"
+
+    # Prefix guards are not routes themselves. Take them out before reading whole literals.
+    def prefix(m):
+        method, p = m.group(1) or "", m.group(2)
+        if (method or p.startswith("/")) and p != "/":
+            found.append((method, p + "*"))
+        return "("
+
+    code = re.sub(r"\b(?:startsWith|stripPrefix)\(\s*" + QUOTE + "(?:(" + METHODS + r") )?([^\"'\x60\s]+)" + QUOTE, prefix, code)
+    for m in re.finditer(QUOTE + "(" + METHODS + r") (/?[^\"'\x60\s]+|/)" + QUOTE, code):
+        found.append((m.group(1), m.group(2)))
+    for m in re.finditer(r"@(" + METHODS + r")\(\s*" + QUOTE + path + QUOTE, code, re.I):
+        found.append((m.group(1).upper(), m.group(2)))
+    # An API path counts wherever it appears, so a new way to compare or match paths is not skipped.
+    for m in re.finditer(QUOTE + r"(/(?:api|v1)/[^\"'\x60\s]*)" + QUOTE, code):
+        found.append(("", m.group(1)))
+    # Other paths need a path comparison or a match arm. A lone "/" there checks for an empty path.
+    for pattern in [name + r"\s*===?\s*" + QUOTE + path + QUOTE, QUOTE + path + QUOTE + r"\s*===?\s*" + name,
+                    QUOTE + path + QUOTE + r"(?=\s*(?:\|[^=;{}]*)?=>)"]:
+        found += [("", m.group(1)) for m in re.finditer(pattern, code) if m.group(1) != "/"]
+    # rest is what remains of a path after its prefix. record(rest, groups, actions) splits group/id/action.
+    for m in re.finditer(r"\brest\s*===?\s*" + QUOTE + r"([a-z][\w:/{}.-]*)" + QUOTE, code):
+        found.append(("", m.group(1)))
+    for m in re.finditer(r"\brecord\([^,;]*,\s*\"([a-z -]+)\"\s*,\s*\"([a-z -]+)\"\s*\)", code):
+        found += [("", group) for group in m.group(1).split()]
+        found += [("", "{}/" + action) for action in m.group(2).split() if action != "none"]
+    return found
+
+
+def dart_routes(text):
+    """Yield (method, path) for PulseClient calls and absolute API literals in a Dart source.
+
+    _call and _send take a path relative to /api/, such as _call('health'). Wrappers such as
+    _item(String path, ...) => _call('opportunities$path', ...) add a base. The method is empty
+    when a call can use more than one. A path that cannot be resolved keeps its placeholder, so
+    it is reported as a gap instead of being skipped.
+    """
+    code = strip_comments(text)
+    bases = {"_call": "", "_send": ""}
+    for m in re.finditer(r"\b(\w+)\(String path\b[^;]*?\b_(?:call|send)\(\s*['\"]([^'\"$]*)\$path['\"]", code):
+        bases[m.group(1)] = m.group(2)
+    found = [("", m.group(1)) for m in re.finditer(r"['\"](/(?:api|v1)/[^'\"\s]*)['\"]", code)]
+    calls = r"\b(" + "|".join(bases) + r")\(\s*(['\"])((?:[^'\"$\\]|" + INTERP + r")*)\2(?=([^;]*))"
+    for m in re.finditer(calls, code):
+        name, _, path, rest = m.groups()
+        if path.endswith("$path") and path[:-5] in bases.values():
+            continue  # The body of a wrapper. Its callers give the full path.
+        argument = re.match(r"\s*,([^,]*)", rest)
+        methods = set(re.findall(r"['\"](" + METHODS + r")['\"]", argument.group(1))) if argument else {"GET"}
+        method = methods.pop() if len(methods) == 1 else ""
+        for option in dart_paths(path, code[:m.start()]):
+            found.append((method, "/api/" + bases[name] + option))
+    return found
+
+
+def dart_paths(path, before):
+    """Expand ${flag ? "/a" : ""} and a $name set by final name = flag ? 'a' : 'b'; into each path."""
+    m = re.search(r'\$\{\w+\s*\?\s*"([^"]*)"\s*:\s*"([^"]*)"\s*\}', path)
+    options = list(m.groups()) if m else []
+    if not m:
+        for m in re.finditer(r"\$(\w+)", path):
+            values = re.findall(r"\bfinal " + m.group(1) + r"\s*=\s*([^;]*);", before)
+            if values and re.fullmatch(r"(?:\w+\s*\?\s*'[^']*'\s*:\s*)+'[^']*'", values[-1]):
+                options = re.findall(r"'([^']*)'", values[-1])
+                break
+    if not options:
+        return [path]
+    return [p for o in options for p in dart_paths(path[:m.start()] + o + path[m.end():], before)]
+
+
+def listed(route, paths, mounts):
+    """Whether the spec covers a route, a prefix that ends with *, or a route relative to its mount."""
+    method, _, p = route.rpartition(" ")
+    if p.startswith("/"):
+        return any(q.startswith(p[:-1]) for q in paths) if p.endswith("*") else p in paths
+    if method:
+        return any(listed(mount + p, paths, mounts) for mount in mounts)
+    return any(q.endswith("/" + p) for q in paths)
 
 
 def code_routes(root):
@@ -101,6 +205,11 @@ def code_routes(root):
         text = read(file) or ""
         rel = str(file.relative_to(root))
         dart = file.suffix == ".dart"
+        if file.suffix == ".blasto":
+            for method, p in blasto_routes(text):
+                full = p if p.endswith("*") else norm(p)
+                routes.setdefault((method + " " if method else "") + full, rel)
+            continue
 
         def add(method, p):
             full = p
@@ -116,6 +225,8 @@ def code_routes(root):
         for m in re.finditer(r"(?:pathname|path|url\.pathname)\s*===?\s*[\"'](/(?:api|v1)/[^\"']*)[\"']", text):
             add("", m.group(1))
         if dart:
+            for method, p in dart_routes(text):
+                add(method, p)
             pattern = r"(?:request|_call|_list)\(\s*(['\"])(/[A-Za-z](?:[^'\"$]|" + INTERP + r")*)\1([^)]*)"
             for m in re.finditer(pattern, text):
                 explicit = re.search(r"method:\s*'([A-Z]+)'", m.group(3))
@@ -125,7 +236,7 @@ def code_routes(root):
 def cli_commands(root):
     commands = set()
     for file in walk(root):
-        if file.suffix != ".rs":
+        if file.suffix not in {".rs", ".blasto"}:
             continue
         for m in re.finditer(r"^ {2}blasto ([a-z][a-z-]*(?: [a-z][a-z-]*)?)", read(file) or "", re.M):
             if all(len(w) >= 2 for w in m.group(1).split(" ")):
@@ -200,9 +311,10 @@ def run(root, repos_dir):
     if (level["coverage_check"] != "off" or level["scheduled_review"] != "off") and specs:
         gaps = []
         paths = spec_paths(text)
-        for route, file in code_routes(root).items():
-            p = route.split(" ")[-1]
-            if p not in paths:
+        routes = code_routes(root)
+        mounts = {r[:-1] for r in routes if r.startswith("/") and r.endswith("/*")}
+        for route, file in routes.items():
+            if not listed(route, paths, mounts):
                 gaps.append(f"{route} ({file}) is not listed in the BlastoSpec.")
         lower = text.lower()
         for cmd in sorted(cli_commands(root)):
