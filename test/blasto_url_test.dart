@@ -76,5 +76,23 @@ void main() {
     final fromBase = await resolveBlastoUrl('customer.example', client);
     expect(fromBase.pulse, pulse);
     expect(fromBase.core, core);
+
+    final fromBlasto = await resolveBlastoUrl('blasto.customer.example', client);
+    expect(fromBlasto.pulse, pulse);
+    expect(fromBlasto.core, core);
+  });
+
+  test('Finds Pulse when the optional session endpoint is absent', () async {
+    final client = MockClient((request) async {
+      http.Response json(Map<String, Object?> data, [int status = 200]) =>
+          http.Response(jsonEncode(data), status,
+              headers: {'content-type': 'application/json'});
+      if (request.url.origin == pulse && request.url.path == '/api/auth/me') {
+        return json({'api_version': '1'}, 401);
+      }
+      return json({}, 404);
+    });
+    final found = await resolveBlastoUrl(pulse, client);
+    expect(found.pulse, pulse);
   });
 }

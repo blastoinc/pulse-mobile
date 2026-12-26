@@ -43,6 +43,17 @@ class PulseApp extends StatefulWidget {
   State<PulseApp> createState() => _PulseAppState();
 }
 
+String _keptName(BlastoAccount built, BlastoAccount? prior) {
+  if (prior == null) return built.displayName;
+  if (built.displayName.isEmpty) return prior.displayName;
+  if (built.displayName == built.email &&
+      prior.displayName.isNotEmpty &&
+      prior.displayName != prior.email) {
+    return prior.displayName;
+  }
+  return built.displayName;
+}
+
 class _PulseAppState extends State<PulseApp> with WidgetsBindingObserver {
   final callbacks = StreamController<Uri>.broadcast();
 
@@ -79,11 +90,12 @@ class _PulseAppState extends State<PulseApp> with WidgetsBindingObserver {
     final built = accountFromClient(api, blastoUrl, email: email);
     final current = book.accounts.where((account) =>
         account.id == (id ?? built.id));
+    final prior = current.isEmpty ? null : current.first;
     final saved = BlastoAccount(
       id: id ?? built.id,
       blastoUrl: built.blastoUrl,
-      email: built.email,
-      displayName: built.displayName,
+      email: built.email.isNotEmpty ? built.email : (prior?.email ?? ''),
+      displayName: _keptName(built, prior),
       accessToken: built.accessToken,
       refreshToken: built.refreshToken,
       idToken: built.idToken,
@@ -165,20 +177,22 @@ class _PulseAppState extends State<PulseApp> with WidgetsBindingObserver {
     await widget.accounts.save(book);
   }
 
-  Future<void> signOutAccount() async {
+  Future<void> signOutAccount([String? message]) async {
     final api = workspace?.client;
     try {
       await api?.logout();
     } catch (_) {}
     await forgetActiveAccount();
     final next = book.active;
-    exit();
+    exit(next == null ? message : null);
     if (next != null) {
       try {
         await resumeAccount(next);
       } on Exception {
         if (mounted) setState(() {});
       }
+    } else if (mounted) {
+      setState(() {});
     }
   }
 
@@ -234,8 +248,8 @@ class _PulseAppState extends State<PulseApp> with WidgetsBindingObserver {
     farewell = null;
     w.client?.core?.onEnded = () {
       if (mounted && workspace == w) {
-        unawaited(signOutAccount());
-        farewell = lookupAppLocalizations(languages.locale).coreEnded;
+        unawaited(
+            signOutAccount(lookupAppLocalizations(languages.locale).coreEnded));
       }
     };
     languages.attach(w.client);
@@ -446,6 +460,7 @@ class _AccessState extends State<_Access> {
   bool get signup => mode == 'Initial Setup' || mode == 'Register';
 
   bool finishing = false;
+  bool starting = false;
   PulseClient? coreApi;
   CoreSignIn? coreAttempt;
   late final StreamSubscription<Uri> links;
@@ -695,14 +710,20 @@ class _AccessState extends State<_Access> {
                                   const SizedBox(height: 16),
                                   FilledButton(
                                       key: const ValueKey('coreSignIn'),
-                                      onPressed: finishing
+                                      onPressed: finishing || starting
                                           ? null
                                           : () async {
+                                              setState(() => starting = true);
                                               try {
                                                 await startCore();
                                               } catch (e) {
                                                 if (context.mounted) {
                                                   showFailure(context, e);
+                                                }
+                                              } finally {
+                                                if (mounted) {
+                                                  setState(
+                                                      () => starting = false);
                                                 }
                                               }
                                             },

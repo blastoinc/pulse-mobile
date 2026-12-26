@@ -54,6 +54,8 @@ List<String> _pulseCandidates(Uri entered) {
   final found = <String>{_origin(entered, host)};
   if (host.startsWith('core.')) {
     found.add(_origin(entered, 'pulse.${host.substring(5)}'));
+  } else if (host.startsWith('blasto.')) {
+    found.add(_origin(entered, 'pulse.${host.substring(7)}'));
   } else if (!host.startsWith('pulse.')) {
     found.add(_origin(entered, 'pulse.$host'));
   }
@@ -73,8 +75,11 @@ Future<Json> _json(http.Client client, Uri url) async {
 }
 
 Future<bool> _isPulse(String origin, http.Client client) async {
-  final data = await _json(client, Uri.parse('$origin/api/auth/session'));
-  return data['api_version']?.toString() == '1';
+  for (final path in const ['/api/auth/session', '/api/auth/me']) {
+    final data = await _json(client, Uri.parse('$origin$path'));
+    if (data['api_version']?.toString() == '1') return true;
+  }
+  return false;
 }
 
 Future<String?> _coreFromPulse(String pulse, http.Client client) async {
@@ -111,7 +116,11 @@ Future<BlastoEndpoints> resolveBlastoUrl(
     );
   }
 
-  final core = await _coreIssuer(entered, client);
+  var core = await _coreIssuer(entered, client);
+  if (core == null && uri.host.startsWith('blasto.')) {
+    core = await _coreIssuer(
+        _origin(uri, 'core.${uri.host.substring(7)}'), client);
+  }
   if (core != null) {
     for (final pulse in _pulseCandidates(uri)) {
       if (pulse == entered || !await _isPulse(pulse, client)) continue;
