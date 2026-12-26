@@ -28,6 +28,14 @@ Future<void> openSampleWorksheet(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
+Future<void> closeSettings(WidgetTester tester) async {
+  final navigator = tester.state<NavigatorState>(find.byType(Navigator).first);
+  if (navigator.canPop()) {
+    navigator.pop();
+    await tester.pumpAndSettle();
+  }
+}
+
 Future<void> start(WidgetTester tester) async {
   SharedPreferences.setMockInitialValues({});
   final prefs = await SharedPreferences.getInstance();
@@ -85,8 +93,7 @@ void main() {
     await tester.tap(find.text('Español').last);
     await tester.pumpAndSettle();
     expect(find.text('Idioma'), findsOneWidget);
-    await tester.pageBack();
-    await tester.pumpAndSettle();
+    await closeSettings(tester);
     await tapLabel(tester, 'Explorar');
     expect(find.text('Nueva investigación'), findsOneWidget);
     await tapLabel(tester, 'Oportunidades');
@@ -123,8 +130,7 @@ void main() {
         const Color(0xFF141318));
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getString('theme_preference'), 'dark');
-    await tester.pageBack();
-    await tester.pumpAndSettle();
+    await closeSettings(tester);
     await tapLabel(tester, 'Discover');
     expect(find.text('Recent research runs'), findsOneWidget);
   });
