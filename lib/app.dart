@@ -1,10 +1,13 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'blasto_accounts.dart';
 import 'blasto_url.dart';
 import 'car_voice.dart';
 import 'core_sso.dart';
+import 'qr_login.dart';
+import 'qr_scan.dart';
 import 'labels.dart';
 import 'help.dart';
 import 'locale_controller.dart';
@@ -32,11 +35,13 @@ class PulseApp extends StatefulWidget {
   final OpenServer open;
   final Future<bool> Function(Uri) browse;
   final BlastoAccountStore accounts;
+  final ScanQr scanQr;
   PulseApp(
       {super.key,
       required this.store,
       this.open = PulseClient.new,
       this.browse = openBrowser,
+      this.scanQr = scanQrCode,
       BlastoAccountStore? accounts})
       : accounts = accounts ?? MemoryBlastoAccountStore();
   @override
@@ -69,6 +74,11 @@ class _PulseAppState extends State<PulseApp> with WidgetsBindingObserver {
     super.initState();
     // Registered before the navigator, which would treat a callback as a route.
     WidgetsBinding.instance.addObserver(this);
+    coreAuthChannel.setMethodCallHandler((call) async {
+      if (call.method == 'callback' && call.arguments is String) {
+        callbacks.add(Uri.parse(call.arguments as String));
+      }
+    });
     unawaited(restoreAccounts());
   }
 
@@ -168,6 +178,28 @@ class _PulseAppState extends State<PulseApp> with WidgetsBindingObserver {
   Future<void> addAccount() async {
     adding = true;
     exit();
+  }
+
+  Future<void> approveDevice(BuildContext host) async {
+    final raw = await widget.scanQr(host);
+    if (raw == null || raw.isEmpty || !host.mounted) return;
+    final l = lookupAppLocalizations(languages.locale);
+    try {
+      final qr = parseQrLogin(raw);
+      if (!qr.approvesDevice) throw const FormatException('qr');
+      if (!await confirmQrApprove(host, qr.host) || !host.mounted) return;
+      final api = workspace?.client;
+      final token = api?.core?.accessToken ?? api?.token ?? '';
+      final probe = widget.open(qr.core, language: languages.locale.languageCode);
+      try {
+        await approveQrLogin(qr.core, qr.challenge, token, probe.transport);
+      } finally {
+        probe.close();
+      }
+      if (host.mounted) notice(host, l.qrApproved);
+    } on Exception {
+      if (host.mounted) showFailure(host, DisplayError(l.qrApproveFailed));
+    }
   }
 
   Future<void> forgetActiveAccount() async {
@@ -272,6 +304,7 @@ class _PulseAppState extends State<PulseApp> with WidgetsBindingObserver {
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    coreAuthChannel.setMethodCallHandler(null);
     callbacks.close();
     voice?.dispose();
     languages.dispose();
@@ -316,7 +349,7 @@ class _PulseAppState extends State<PulseApp> with WidgetsBindingObserver {
             ? const Scaffold(body: SizedBox.shrink())
             : w == null
             ? _Access(widget.store, enter, widget.open, widget.browse,
-                callbacks.stream, farewell, persistAccount,
+                callbacks.stream, farewell, persistAccount, widget.scanQr,
                 adding: adding,
                 onCancelAdd: adding
                     ? () async {
@@ -375,6 +408,8 @@ class _PulseAppState extends State<PulseApp> with WidgetsBindingObserver {
                                     unawaited(addAccount());
                                   } else if (value == 'signOut') {
                                     unawaited(signOutAccount());
+                                  } else if (value == 'qrApprove') {
+                                    unawaited(approveDevice(context));
                                   } else if (value.startsWith('account:')) {
                                     unawaited(switchAccount(
                                         value.substring('account:'.length)));
@@ -402,6 +437,10 @@ class _PulseAppState extends State<PulseApp> with WidgetsBindingObserver {
                                       PopupMenuItem(
                                           value: 'add',
                                           child: Text(l.addAnotherAccount)),
+                                    if (!w.demo)
+                                      PopupMenuItem(
+                                          value: 'qrApprove',
+                                          child: Text(l.scanQrApprove)),
                                     PopupMenuItem(
                                         value: 'settings',
                                         child: Text(l.settings)),
@@ -443,10 +482,11 @@ class _Access extends StatefulWidget {
   final String? message;
   final Future<void> Function(PulseClient api, String blastoUrl, {String email})
       persist;
+  final ScanQr scanQr;
   final bool adding;
   final Future<void> Function()? onCancelAdd;
   const _Access(this.store, this.enter, this.open, this.browse, this.callbacks,
-      this.message, this.persist,
+      this.message, this.persist, this.scanQr,
       {this.adding = false, this.onCancelAdd});
   @override
   State<_Access> createState() => _AccessState();
@@ -575,7 +615,53 @@ class _AccessState extends State<_Access> {
     }
   }
 
-  Future<void> openWorkspace(PulseClient api) async {
+  Future<void> redeemQr() async {
+    final raw = await widget.scanQr(context);
+    if (raw == null || raw.isEmpty || !mounted) return;
+    final l = context.l10n;
+    late final QrLogin qr;
+    try {
+      qr = parseQrLogin(raw);
+      if (!qr.linksDevice) throw const FormatException('qr');
+    } on FormatException {
+      throw DisplayError(l.qrInvalid);
+    }
+    final language = l.localeName;
+    final probe = widget.open(qr.core, language: language);
+    late final QrRedeemed redeemed;
+    late final BlastoEndpoints endpoints;
+    try {
+      redeemed = await redeemQrLogin(qr.core, qr.code, probe.transport);
+      endpoints = await resolveBlastoUrl(qr.core, probe.transport);
+    } on Exception {
+      probe.close();
+      throw DisplayError(l.qrFailed);
+    }
+    probe.close();
+    final api = widget.open(endpoints.pulse, language: language);
+    try {
+      if (redeemed.usesCore) {
+        final expires = DateTime.tryParse(redeemed.expiresAt) ??
+            DateTime.now().toUtc().add(Duration(
+                seconds: redeemed.expiresIn > 0 ? redeemed.expiresIn : 300));
+        await api.restoreCore(
+          accessToken: redeemed.accessToken,
+          idToken: redeemed.idToken,
+          refreshToken: redeemed.refreshToken,
+          expires: expires,
+        );
+      } else {
+        api.token = redeemed.accessToken;
+      }
+      email = redeemed.email;
+      await openWorkspace(api, blastoUrl: qr.core);
+    } catch (_) {
+      api.close();
+      throw DisplayError(l.qrFailed);
+    }
+  }
+
+  Future<void> openWorkspace(PulseClient api, {String? blastoUrl}) async {
     final w = Workspace(api);
     try {
       await w.load();
@@ -585,10 +671,10 @@ class _AccessState extends State<_Access> {
       }
     }
     await widget.store.saveUrl(api.baseUrl);
-    final blastoUrl =
-        url.trim().isEmpty ? api.baseUrl : normalizeBlastoUrl(url);
-    await widget.store.saveBlastoUrl(blastoUrl);
-    await widget.persist(api, blastoUrl, email: email.trim());
+    final saved = blastoUrl ??
+        (url.trim().isEmpty ? api.baseUrl : normalizeBlastoUrl(url));
+    await widget.store.saveBlastoUrl(saved);
+    await widget.persist(api, saved, email: email.trim());
     if (!mounted) {
       w.dispose();
       return;
@@ -649,6 +735,9 @@ class _AccessState extends State<_Access> {
           setup: mode == 'Initial Setup',
           register: mode == 'Register',
           inviteCode: signup ? invite : null);
+      if (mode == 'Sign in') {
+        TextInput.finishAutofillContext(shouldSave: true);
+      }
       await openWorkspace(api);
     } catch (_) {
       api.close();
@@ -728,6 +817,21 @@ class _AccessState extends State<_Access> {
                                               }
                                             },
                                       child: Text(l.coreSignIn)),
+                                  const SizedBox(height: 8),
+                                  OutlinedButton(
+                                      key: const ValueKey('scanQr'),
+                                      onPressed: finishing || starting
+                                          ? null
+                                          : () async {
+                                              try {
+                                                await redeemQr();
+                                              } catch (e) {
+                                                if (context.mounted) {
+                                                  showFailure(context, e);
+                                                }
+                                              }
+                                            },
+                                      child: Text(l.scanQrCode)),
                                   const SizedBox(height: 12),
                                   Text(l.oneSignIn,
                                       textAlign: TextAlign.center,
@@ -792,18 +896,49 @@ class _AccessState extends State<_Access> {
                                                   onSelected: (_) =>
                                                       setState(() => mode = m))
                                           ]),
-                                          input(l.email, (v) => email = v,
-                                              initial: email),
-                                          if (mode == 'Reset password')
-                                            input(l.resetToken, (v) => token = v,
-                                                key: const ValueKey('token')),
-                                          if (mode != 'Forgot Password')
-                                            input(l.password,
-                                                (v) => password = v,
-                                                secret: true,
-                                                initial: password,
-                                                key: const ValueKey(
-                                                    'password')),
+                                          AutofillGroup(
+                                              child: Column(
+                                                  crossAxisAlignment:
+                                                      CrossAxisAlignment.stretch,
+                                                  children: [
+                                                input(l.email, (v) => email = v,
+                                                    initial: email,
+                                                    key: const ValueKey(
+                                                        'signInEmail'),
+                                                    autofillHints: mode ==
+                                                            'Sign in'
+                                                        ? const [
+                                                            AutofillHints
+                                                                .username,
+                                                            AutofillHints.email
+                                                          ]
+                                                        : null,
+                                                    keyboardType: TextInputType
+                                                        .emailAddress,
+                                                    textInputAction:
+                                                        TextInputAction.next),
+                                                if (mode == 'Reset password')
+                                                  input(l.resetToken,
+                                                      (v) => token = v,
+                                                      key: const ValueKey(
+                                                          'token')),
+                                                if (mode != 'Forgot Password')
+                                                  input(l.password,
+                                                      (v) => password = v,
+                                                      secret: true,
+                                                      initial: password,
+                                                      key: const ValueKey(
+                                                          'password'),
+                                                      autofillHints: mode ==
+                                                              'Sign in'
+                                                          ? const [
+                                                              AutofillHints
+                                                                  .password
+                                                            ]
+                                                          : null,
+                                                      textInputAction:
+                                                          TextInputAction.done),
+                                              ])),
                                           if (signup) ...[
                                             input(l.inviteCode, (v) => invite = v,
                                                 initial: invite,

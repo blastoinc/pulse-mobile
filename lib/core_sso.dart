@@ -1,7 +1,10 @@
 import 'dart:convert';
+import 'dart:io' show Platform;
 import 'dart:math';
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:url_launcher/url_launcher.dart';
 
@@ -17,9 +20,23 @@ const blastoMobileClients = {
   'command-center-mobile',
 };
 
-/// Opens the system browser, which holds the login that Blasto apps share.
-Future<bool> openBrowser(Uri url) =>
-    launchUrl(url, mode: LaunchMode.externalApplication);
+const coreAuthChannel = MethodChannel('dev.blasto.pulse_mobile/auth');
+
+/// Opens the system auth session so password managers match the entered host.
+Future<bool> openBrowser(Uri url) async {
+  if (!kIsWeb && (Platform.isIOS || Platform.isAndroid)) {
+    try {
+      final opened =
+          await coreAuthChannel.invokeMethod<bool>('open', url.toString());
+      if (opened == true) return true;
+    } on MissingPluginException {
+      // Tests and desktops fall back to the platform browser.
+    } on PlatformException {
+      // Keep the Custom Tabs / Safari fallback if the auth session cannot start.
+    }
+  }
+  return launchUrl(url, mode: LaunchMode.inAppBrowserView);
+}
 
 class CoreSsoException implements Exception {
   const CoreSsoException(this.message, {this.refused = false});

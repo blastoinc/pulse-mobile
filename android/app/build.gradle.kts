@@ -58,4 +58,6 @@ flutter {
 
 dependencies {
     implementation("androidx.car.app:app-projected:1.7.0")
+    implementation("androidx.browser:browser:1.8.0")
+    implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
 }

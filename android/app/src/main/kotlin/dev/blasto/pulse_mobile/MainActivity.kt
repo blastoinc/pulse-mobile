@@ -23,6 +23,40 @@ class MainActivity : FlutterActivity() {
                 else -> result.notImplemented()
             }
         }
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            BlastoQr.channelName,
+        ).setMethodCallHandler { call, result ->
+            if (call.method == "scan") {
+                BlastoQr.scan(this, result)
+            } else {
+                result.notImplemented()
+            }
+        }
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            BlastoAuth.channelName,
+        ).setMethodCallHandler { call, result ->
+            if (call.method == "open") {
+                result.success(BlastoAuth.open(this, call.arguments as? String ?: ""))
+            } else {
+                result.notImplemented()
+            }
+        }
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray,
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == BlastoQr.cameraRequest) {
+            BlastoQr.onPermission(
+                this,
+                grantResults.firstOrNull() == android.content.pm.PackageManager.PERMISSION_GRANTED,
+            )
+        }
     }
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {

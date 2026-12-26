@@ -50,8 +50,16 @@
       "ios": "Read and write blasto_accounts_v1 in Keychain access group 4A65AJT797.dev.blasto.shared with service dev.blasto.shared.accounts. Runner.entitlements declares keychain-access-groups $(AppIdentifierPrefix)dev.blasto.shared. CODE_SIGN_ENTITLEMENTS is Runner/Runner.entitlements for Debug, Profile and Release.",
       "android": "Signature permission dev.blasto.permission.SHARED_ACCOUNTS protects ContentProvider authority <applicationId>.blasto_accounts. Encrypted local storage holds blasto_accounts_v1. On startup, query peer providers for dev.blasto.pulse_mobile, dev.blasto.vibe_app, dev.blasto.bots_app and dev.blasto.command.center and merge accounts.",
       "launch": "If a shared account is present, restore activeAccountId without asking for the Blasto URL again.",
-      "switcher": "The Account menu shows the active account, other saved accounts, Add another account and Sign out."
-    }
+      "switcher": "The Account menu shows the active account, other saved accounts, Add another account, Scan QR to sign in another device, and Sign out."
+    },
+    "qr_login": {
+      "protocol": "blasto://qr-login?v=1&core=<encodedCoreUrl>&mode=link|approve",
+      "core": "The core query value is the customer's self-hosted Blasto URL. Never substitute a hardcoded host.",
+      "link": "Signed-out Scan QR code reads mode=link and code, then POST <core>/api/auth/qr/redeem with {code}. Save the returned account and tokens as activeAccountId in blasto_accounts_v1.",
+      "approve": "Signed-in Account offers Scan QR to sign in another device for mode=approve and challenge. Confirm the self-hosted host, then POST <core>/api/auth/qr/approve with {challenge} and the active account bearer token.",
+      "fallback": "Camera scan with a paste field for tests and emulators. iOS declares NSCameraUsageDescription. Android declares CAMERA."
+    },
+    "autofill": "More options wraps email and password in AutofillGroup with username, email and password hints. After a successful password sign-in, finishAutofillContext saves the credentials. Sign in with Blasto Core uses ASWebAuthenticationSession on iOS and Chrome Custom Tabs on Android at the entered self-hosted URL."
   },
   "parity": {
     "repository": "blastoinc/pulse",
@@ -133,8 +141,8 @@
     "settings": "Account menu",
     "worksheets": "Listed in Opportunities",
     "demo_mode": "Hidden in customer release builds. Debug builds offer Demo Mode. Store review builds may keep it with STORE_REVIEW=true.",
-    "sign_in": "Centered card with the Blasto Pulse icon, one Blasto URL field, Sign in with Blasto Core, and the shared-app subtitle. Email, setup and register stay collapsed under More options.",
-    "account_menu": "Show the active shared account, one-tap switching, Add another account, Settings and Sign out."
+    "sign_in": "Centered card with the Blasto Pulse icon, one Blasto URL field, Sign in with Blasto Core, Scan QR code, and the shared-app subtitle. Email, setup and register stay collapsed under More options.",
+    "account_menu": "Show the active shared account, one-tap switching, Add another account, Scan QR to sign in another device, Settings and Sign out."
   },
   "app_switcher": {
     "contract": "blastoinc/branding/contracts/app-switcher-v1.json#switcher_schema",
@@ -309,6 +317,20 @@
       "authenticated": false,
       "requires": "sso_enabled",
       "produces": "302 to Core /authorize"
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/qr/redeem",
+      "authenticated": false,
+      "required_fields": ["code"],
+      "produces": "application/json"
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/qr/approve",
+      "authenticated": true,
+      "required_fields": ["challenge"],
+      "produces": "application/json"
     },
     {
       "method": "GET",

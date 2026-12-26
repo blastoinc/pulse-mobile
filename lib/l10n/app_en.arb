@@ -43,6 +43,23 @@
   "oneSignIn": "One sign-in works across all Blasto apps.",
   "moreOptions": "More options",
   "addAnotherAccount": "Add another account",
+  "scanQrCode": "Scan QR code",
+  "scanQrHint": "Paste the QR link if the camera is unavailable.",
+  "qrUri": "QR link",
+  "qrContinue": "Continue",
+  "qrInvalid": "This QR code is not a Blasto sign-in code.",
+  "qrFailed": "Could not finish QR sign-in. Try again.",
+  "scanQrApprove": "Scan QR to sign in another device",
+  "qrApproveTitle": "Sign in another device?",
+  "qrApproveBody": "Allow {host} to sign in with this account.",
+  "@qrApproveBody": {
+    "placeholders": {
+      "host": {"type": "String"}
+    }
+  },
+  "qrApprove": "Approve",
+  "qrApproved": "The other device can finish signing in.",
+  "qrApproveFailed": "Could not approve that device. Try again.",
   "needBlastoUrl": "Enter your Blasto URL.",
   "pulseMissing": "Could not find Blasto Pulse at that address.",
   "coreUnavailable": "Blasto Core sign-in is not available for this address. Open More options to use email.",

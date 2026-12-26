@@ -14,6 +14,8 @@ import UIKit
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
     PulseVoice.shared.register(engineBridge.applicationRegistrar.messenger())
     BlastoAccounts.register(engineBridge.applicationRegistrar.messenger())
+    BlastoQr.register(engineBridge.applicationRegistrar.messenger())
+    BlastoAuth.register(engineBridge.applicationRegistrar.messenger())
   }
 }
 

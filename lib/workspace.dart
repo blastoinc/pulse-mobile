@@ -403,7 +403,13 @@ class Heading extends StatelessWidget {
 }
 
 Widget input(String label, ValueChanged<String> change,
-        {String initial = '', bool secret = false, int lines = 1, Key? key}) =>
+        {String initial = '',
+        bool secret = false,
+        int lines = 1,
+        Key? key,
+        Iterable<String>? autofillHints,
+        TextInputType? keyboardType,
+        TextInputAction? textInputAction}) =>
     Padding(
         padding: const EdgeInsets.symmetric(vertical: 7),
         child: TextFormField(
@@ -412,4 +418,7 @@ Widget input(String label, ValueChanged<String> change,
             onChanged: change,
             obscureText: secret,
             maxLines: lines,
+            autofillHints: autofillHints,
+            keyboardType: keyboardType,
+            textInputAction: textInputAction,
             decoration: InputDecoration(labelText: label)));
