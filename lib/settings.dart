@@ -140,41 +140,46 @@ class _SettingsState extends State<Settings> {
               ], selected: {
                 widget.themes.preference
               }, onSelectionChanged: (v) => widget.themes.select(v.first))),
-      Panel([
-        Heading(context.l10n.walkthrough),
-        for (final step in w.steps)
-          ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading:
-                  Icon(step.done ? Icons.check_circle : Icons.circle_outlined),
-              title: Text(labels[step.name] ?? step.name),
-              subtitle: Text(step.done
-                  ? context.l10n.configured
-                  : switch (step.name) {
-                      'core' => context.l10n.offlineResearch,
-                      'vibe' => context.l10n.exportInstead,
-                      'email' => context.l10n.configureEmail,
-                      _ => context.l10n.attention
-                    })),
-        if (!w.demo) ...[
-          input(context.l10n.coreUrl, (v) => core = v, initial: core),
-          input(context.l10n.vibeUrl, (v) => vibe = v, initial: vibe),
-          SwitchListTile(
-              title: Text(context.l10n.notifications),
-              value: email,
-              onChanged: (v) => setState(() => email = v)),
-          ActionButton(context.l10n.saveConnections, () async {
-            await w.loadSettings({
-              'core_url': core.trim(),
-              'vibe_url': vibe.trim(),
-              'email_notifications': email
-            });
-            if (context.mounted) {
-              notice(context, context.l10n.updated);
-            }
-          })
-        ]
-      ]),
+      ExpansionTile(
+        title: Text(context.l10n.walkthrough),
+        maintainState: true,
+        children: [
+          Panel([
+          for (final step in w.steps)
+            ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading:
+                    Icon(step.done ? Icons.check_circle : Icons.circle_outlined),
+                title: Text(labels[step.name] ?? step.name),
+                subtitle: Text(step.done
+                    ? context.l10n.configured
+                    : switch (step.name) {
+                        'core' => context.l10n.offlineResearch,
+                        'vibe' => context.l10n.exportInstead,
+                        'email' => context.l10n.configureEmail,
+                        _ => context.l10n.attention
+                      })),
+          if (!w.demo) ...[
+            input(context.l10n.coreUrl, (v) => core = v, initial: core),
+            input(context.l10n.vibeUrl, (v) => vibe = v, initial: vibe),
+            SwitchListTile(
+                title: Text(context.l10n.notifications),
+                value: email,
+                onChanged: (v) => setState(() => email = v)),
+            ActionButton(context.l10n.saveConnections, () async {
+              await w.loadSettings({
+                'core_url': core.trim(),
+                'vibe_url': vibe.trim(),
+                'email_notifications': email
+              });
+              if (context.mounted) {
+                notice(context, context.l10n.updated);
+              }
+            })
+          ]
+          ]),
+        ],
+      ),
       Panel([
         Heading(context.l10n.license),
         Wrap(spacing: 8, runSpacing: 8, children: [
