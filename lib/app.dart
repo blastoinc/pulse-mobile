@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'blasto_url.dart';
 import 'car_voice.dart';
 import 'core_sso.dart';
 import 'labels.dart';
@@ -249,23 +250,21 @@ class _Access extends StatefulWidget {
 }
 
 class _AccessState extends State<_Access> {
-  late String url = widget.store.url;
+  late String url = widget.store.blastoUrl;
   String email = '', password = '', token = '', mode = 'Sign in';
   String invite = '', name = '', company = '', useCase = '';
   bool waiting = false;
   bool get signup => mode == 'Initial Setup' || mode == 'Register';
 
-  bool coreOffered = false, finishing = false;
+  bool finishing = false;
   PulseClient? coreApi;
   CoreSignIn? coreAttempt;
-  Timer? typing;
   late final StreamSubscription<Uri> links;
 
   @override
   void initState() {
     super.initState();
     links = widget.callbacks.listen(finishCore);
-    findCore();
     final message = widget.message;
     if (message != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -277,21 +276,8 @@ class _AccessState extends State<_Access> {
   @override
   void dispose() {
     links.cancel();
-    typing?.cancel();
     coreApi?.close();
     super.dispose();
-  }
-
-  void changeServer(String value) {
-    url = value;
-    typing?.cancel();
-    typing = Timer(const Duration(milliseconds: 600), findCore);
-    if (coreOffered || coreAttempt != null) {
-      setState(() {
-        coreOffered = false;
-        dropCore();
-      });
-    }
   }
 
   void dropCore() {
@@ -300,29 +286,38 @@ class _AccessState extends State<_Access> {
     coreAttempt = null;
   }
 
-  Future<void> findCore() async {
-    final target = url;
-    var found = false;
-    PulseClient? api;
-    try {
-      api = widget.open(target);
-      found = await api.offersCore();
-    } catch (_) {
-      // Password sign-in stays available.
-    } finally {
-      api?.close();
+  Future<BlastoEndpoints> locate() async {
+    final l = context.l10n;
+    if (url.trim().isEmpty) {
+      throw DisplayError(l.needBlastoUrl);
     }
-    if (mounted && url == target) setState(() => coreOffered = found);
+    late final String entered;
+    try {
+      entered = normalizeBlastoUrl(url);
+    } on FormatException {
+      throw DisplayError(l.badUrl);
+    }
+    final probe = widget.open(entered, language: l.localeName);
+    try {
+      return await resolveBlastoUrl(entered, probe.transport);
+    } on FormatException {
+      throw DisplayError(l.pulseMissing);
+    } finally {
+      probe.close();
+    }
   }
 
   Future<void> startCore() async {
     final l = context.l10n;
-    final target = url;
+    final endpoints = await locate();
+    if (endpoints.core == null) {
+      throw DisplayError(l.coreUnavailable);
+    }
     setState(dropCore);
-    final api = widget.open(target, language: l.localeName);
+    final api = widget.open(endpoints.pulse, language: l.localeName);
     try {
       final attempt = await api.startCore();
-      if (!mounted || url != target) {
+      if (!mounted) {
         api.close();
         return;
       }
@@ -330,6 +325,7 @@ class _AccessState extends State<_Access> {
         coreApi = api;
         coreAttempt = attempt;
       });
+      await widget.store.saveBlastoUrl(endpoints.entered);
       if (!await widget.browse(attempt.url)) {
         throw const CoreSsoException('Browser unavailable');
       }
@@ -385,6 +381,8 @@ class _AccessState extends State<_Access> {
       }
     }
     await widget.store.saveUrl(api.baseUrl);
+    await widget.store.saveBlastoUrl(
+        url.trim().isEmpty ? api.baseUrl : normalizeBlastoUrl(url));
     if (!mounted) {
       w.dispose();
       return;
@@ -398,7 +396,8 @@ class _AccessState extends State<_Access> {
         !RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email.trim())) {
       throw DisplayError(l.waitlistInvalid);
     }
-    final api = widget.open(url, language: l.localeName);
+    final endpoints = await locate();
+    final api = widget.open(endpoints.pulse, language: l.localeName);
     try {
       await api.submitWaitlist(
           name: name, email: email, company: company, useCase: useCase,
@@ -420,7 +419,8 @@ class _AccessState extends State<_Access> {
     if (signup && invite.trim().isEmpty) {
       throw DisplayError(context.l10n.inviteRequired);
     }
-    final api = widget.open(url, language: context.l10n.localeName);
+    final endpoints = await locate();
+    final api = widget.open(endpoints.pulse, language: context.l10n.localeName);
     try {
       if (mode == 'Forgot Password') {
         await api.forgotPassword(email.trim());
@@ -450,93 +450,179 @@ class _AccessState extends State<_Access> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-          body: SafeArea(
-              child: PageBody([
-        const SizedBox(height: 28),
-        const Center(child: BrandMark()),
-        Text(context.l10n.appTitle,
-            textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.headlineMedium),
-        Text(context.l10n.tagline,
-            textAlign: TextAlign.center,
-            style: TextStyle(color: PulseTokens.of(context).muted)),
-        const SizedBox(height: 16),
-        Panel([
-          input(context.l10n.serverUrl, changeServer, initial: url),
-          if (waiting) ...[
-            input(context.l10n.waitlistName, (v) => name = v,
-                initial: name, key: const ValueKey('waitlistName')),
-            input(context.l10n.email, (v) => email = v, initial: email,
-                key: const ValueKey('waitlistEmail')),
-            input(context.l10n.waitlistCompany, (v) => company = v,
-                initial: company, key: const ValueKey('company')),
-            input(context.l10n.waitlistUse, (v) => useCase = v,
-                initial: useCase, lines: 2, key: const ValueKey('useCase')),
-            ActionButton(context.l10n.waitlistSend, requestAccess,
-                key: const ValueKey('sendWaitlist')),
-            TextButton(
-                onPressed: () => setState(() => waiting = false),
-                child: Text(context.l10n.cancel)),
-          ] else ...[
-            Wrap(spacing: 6, children: [
-              for (final m in ['Sign in', 'Initial Setup', 'Register'])
-                ChoiceChip(
-                    label: Text(context.l10n.option(m)),
-                    selected: mode == m,
-                    onSelected: (_) => setState(() => mode = m))
-            ]),
-            if (mode == 'Sign in' && coreOffered) ...[
-              ActionButton(context.l10n.coreSignIn, startCore,
-                  key: const ValueKey('coreSignIn')),
-              if (finishing || coreAttempt != null)
-                Text(
-                    finishing
-                        ? context.l10n.working
-                        : context.l10n.coreContinue,
-                    textAlign: TextAlign.center),
-              const Divider(height: 24),
-            ],
-            input(context.l10n.email, (v) => email = v, initial: email),
-            if (mode == 'Reset password')
-              input(context.l10n.resetToken, (v) => token = v,
-                  key: const ValueKey('token')),
-            if (mode != 'Forgot Password')
-              input(context.l10n.password, (v) => password = v,
-                  secret: true,
-                  initial: password,
-                  key: const ValueKey('password')),
-            if (signup) ...[
-              input(context.l10n.inviteCode, (v) => invite = v,
-                  initial: invite, key: const ValueKey('invite')),
-              TextButton(
-                  onPressed: () => setState(() => waiting = true),
-                  child: Text(context.l10n.waitlistLink)),
-            ],
-            ActionButton(
-                mode == 'Forgot Password'
-                    ? context.l10n.requestReset
-                    : context.l10n.option(mode),
-                connect),
-            TextButton(
-                onPressed: () => setState(() => mode = 'Forgot Password'),
-                child: Text(context.l10n.forgot)),
-            if (mode == 'Forgot Password')
-              TextButton(
-                  onPressed: () => setState(() => mode = 'Reset password'),
-                  child: Text(context.l10n.haveToken)),
-          ],
-        ]),
-        if (offerDemoMode)
-          OutlinedButton.icon(
-              icon: const Icon(Icons.offline_bolt_outlined),
-              label: Text(context.l10n.demoMode),
-              onPressed: () async {
-                final w = Workspace(null);
-                await w.load();
-                if (!mounted) return;
-                widget.enter(w);
-              }),
-        const HelpEntry(null)
-      ])));
+  Widget build(BuildContext context) {
+    final tokens = PulseTokens.of(context);
+    final l = context.l10n;
+    return Scaffold(
+        body: SafeArea(
+            child: PageBody([
+      const SizedBox(height: 28),
+      Center(
+          child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 400),
+              child: Card(
+                  clipBehavior: Clip.antiAlias,
+                  child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Container(
+                            height: 4,
+                            decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                    colors: tokens.brandGradient))),
+                        Padding(
+                            padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
+                            child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  Center(
+                                      child: ClipRRect(
+                                          borderRadius:
+                                              BorderRadius.circular(18),
+                                          child: Image.asset(
+                                              'assets/repo-icons/pulse-512.png',
+                                              width: 72,
+                                              height: 72,
+                                              excludeFromSemantics: true))),
+                                  const SizedBox(height: 16),
+                                  Text(l.appTitle,
+                                      textAlign: TextAlign.center,
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .headlineMedium),
+                                  const SizedBox(height: 20),
+                                  TextFormField(
+                                      key: const ValueKey('blastoUrl'),
+                                      initialValue: url,
+                                      keyboardType: TextInputType.url,
+                                      autocorrect: false,
+                                      onChanged: (value) => url = value,
+                                      decoration: InputDecoration(
+                                          labelText: l.blastoUrl,
+                                          hintText: l.blastoUrlHint)),
+                                  const SizedBox(height: 16),
+                                  FilledButton(
+                                      key: const ValueKey('coreSignIn'),
+                                      onPressed: finishing
+                                          ? null
+                                          : () async {
+                                              try {
+                                                await startCore();
+                                              } catch (e) {
+                                                if (context.mounted) {
+                                                  showFailure(context, e);
+                                                }
+                                              }
+                                            },
+                                      child: Text(l.coreSignIn)),
+                                  const SizedBox(height: 12),
+                                  Text(l.oneSignIn,
+                                      textAlign: TextAlign.center,
+                                      style: TextStyle(color: tokens.muted)),
+                                  if (finishing || coreAttempt != null) ...[
+                                    const SizedBox(height: 8),
+                                    Text(
+                                        finishing
+                                            ? l.working
+                                            : l.coreContinue,
+                                        textAlign: TextAlign.center)
+                                  ],
+                                  const SizedBox(height: 8),
+                                  ExpansionTile(
+                                      key: const ValueKey('moreOptions'),
+                                      tilePadding: EdgeInsets.zero,
+                                      childrenPadding: EdgeInsets.zero,
+                                      title: Text(l.moreOptions),
+                                      children: [
+                                        if (waiting) ...[
+                                          input(l.waitlistName, (v) => name = v,
+                                              initial: name,
+                                              key: const ValueKey(
+                                                  'waitlistName')),
+                                          input(l.email, (v) => email = v,
+                                              initial: email,
+                                              key: const ValueKey(
+                                                  'waitlistEmail')),
+                                          input(l.waitlistCompany,
+                                              (v) => company = v,
+                                              initial: company,
+                                              key: const ValueKey('company')),
+                                          input(l.waitlistUse,
+                                              (v) => useCase = v,
+                                              initial: useCase,
+                                              lines: 2,
+                                              key: const ValueKey('useCase')),
+                                          ActionButton(
+                                              l.waitlistSend, requestAccess,
+                                              key: const ValueKey(
+                                                  'sendWaitlist')),
+                                          TextButton(
+                                              onPressed: () => setState(
+                                                  () => waiting = false),
+                                              child: Text(l.cancel)),
+                                        ] else ...[
+                                          Wrap(spacing: 6, children: [
+                                            for (final m in [
+                                              'Sign in',
+                                              'Initial Setup',
+                                              'Register'
+                                            ])
+                                              ChoiceChip(
+                                                  label: Text(l.option(m)),
+                                                  selected: mode == m,
+                                                  onSelected: (_) =>
+                                                      setState(() => mode = m))
+                                          ]),
+                                          input(l.email, (v) => email = v,
+                                              initial: email),
+                                          if (mode == 'Reset password')
+                                            input(l.resetToken, (v) => token = v,
+                                                key: const ValueKey('token')),
+                                          if (mode != 'Forgot Password')
+                                            input(l.password,
+                                                (v) => password = v,
+                                                secret: true,
+                                                initial: password,
+                                                key: const ValueKey(
+                                                    'password')),
+                                          if (signup) ...[
+                                            input(l.inviteCode, (v) => invite = v,
+                                                initial: invite,
+                                                key: const ValueKey('invite')),
+                                            TextButton(
+                                                onPressed: () => setState(
+                                                    () => waiting = true),
+                                                child: Text(l.waitlistLink)),
+                                          ],
+                                          ActionButton(
+                                              mode == 'Forgot Password'
+                                                  ? l.requestReset
+                                                  : l.option(mode),
+                                              connect),
+                                          TextButton(
+                                              onPressed: () => setState(() =>
+                                                  mode = 'Forgot Password'),
+                                              child: Text(l.forgot)),
+                                          if (mode == 'Forgot Password')
+                                            TextButton(
+                                                onPressed: () => setState(() =>
+                                                    mode = 'Reset password'),
+                                                child: Text(l.haveToken)),
+                                        ]
+                                      ])
+                                ]))
+                      ])))),
+      if (offerDemoMode)
+        OutlinedButton.icon(
+            icon: const Icon(Icons.offline_bolt_outlined),
+            label: Text(l.demoMode),
+            onPressed: () async {
+              final w = Workspace(null);
+              await w.load();
+              if (!mounted) return;
+              widget.enter(w);
+            }),
+      const HelpEntry(null)
+    ])));
+  }
 }

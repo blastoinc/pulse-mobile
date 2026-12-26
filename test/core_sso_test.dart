@@ -420,7 +420,8 @@ void main() {
     var canOpen = true;
     setUpAll(initializeDates);
     setUp(() async {
-      SharedPreferences.setMockInitialValues({'language': 'en'});
+      SharedPreferences.setMockInitialValues(
+          {'language': 'en', 'url': pulse, 'blasto_url': pulse});
       store = ServerStore(await SharedPreferences.getInstance());
       opened.clear();
       canOpen = true;
@@ -554,16 +555,15 @@ void main() {
       expect(opened, hasLength(1));
     });
 
-    testWidgets('editing the server checks for Core again', (t) async {
+    testWidgets('editing the Blasto URL resolves Pulse again', (t) async {
       await launch(t);
       expect(coreButton, findsOneWidget);
       fake.sso = false;
-      await t.enterText(find.widgetWithText(TextFormField, 'Server URL'),
-          'https://other.blasto.dev');
-      await t.pump(const Duration(seconds: 1));
-      await t.pumpAndSettle();
-      expect(coreButton, findsNothing);
-      expect(fake.requests.last.url.host, 'other.blasto.dev');
+      await t.enterText(find.widgetWithText(TextFormField, 'Blasto URL'),
+          'other.blasto.dev');
+      await tap(t, coreButton);
+      expect(find.textContaining('not available'), findsOneWidget);
+      expect(fake.requests.any((r) => r.url.host == 'other.blasto.dev'), isTrue);
     });
 
     for (final sso in [true, false]) {
@@ -571,7 +571,8 @@ void main() {
           (t) async {
         fake.sso = sso;
         await launch(t);
-        expect(coreButton, sso ? findsOneWidget : findsNothing);
+        expect(coreButton, findsOneWidget);
+        await tap(t, find.text('More options'));
         await t.enterText(
             find.widgetWithText(TextFormField, 'Email'), 'user@example.org');
         await t.enterText(
@@ -590,7 +591,7 @@ void main() {
         expect(fake.to('/api/auth/logout'), hasLength(1));
         expect(fake.to('/token'), isEmpty);
         expect(opened, isEmpty);
-        expect(find.text('Server URL'), findsOneWidget);
+        expect(find.text('Blasto URL'), findsOneWidget);
       });
     }
   });

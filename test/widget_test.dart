@@ -41,9 +41,12 @@ Future<void> start(WidgetTester tester) async {
   final prefs = await SharedPreferences.getInstance();
   await tester.pumpWidget(PulseApp(store: ServerStore(prefs)));
   await tester.pumpAndSettle();
-  expect(find.text('Server URL'), findsOneWidget);
-  expect(find.text('Initial Setup'), findsOneWidget);
-  expect(find.text('Forgot Password'), findsOneWidget);
+  expect(find.text('Blasto URL'), findsOneWidget);
+  expect(find.text('Sign in with Blasto Core'), findsOneWidget);
+  expect(find.text('One sign-in works across all Blasto apps.'), findsOneWidget);
+  expect(find.text('Initial Setup'), findsNothing);
+  expect(find.text('Forgot Password'), findsNothing);
+  expect(find.text('Email'), findsNothing);
   await tapLabel(tester, 'Demo Mode');
   expect(find.text('New research run'), findsOneWidget);
 }
@@ -64,6 +67,7 @@ void main() {
     const link = 'Need an invite? Request waitlist access';
     expect(invite, findsNothing);
     expect(find.text(link), findsNothing);
+    await tapLabel(tester, 'More options');
     await tapLabel(tester, 'Initial Setup');
     expect(invite, findsOneWidget);
     final submit = find.widgetWithText(FilledButton, 'Initial Setup');

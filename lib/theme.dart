@@ -414,23 +414,3 @@ class StatusPill extends StatelessWidget {
                 fontSize: 12)));
   }
 }
-
-class BrandMark extends StatelessWidget {
-  final double size;
-  const BrandMark({super.key, this.size = 52});
-  @override
-  Widget build(BuildContext context) {
-    final tokens = PulseTokens.of(context);
-    return Container(
-        width: size,
-        height: size,
-        decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(size * 0.22),
-            gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: tokens.brandGradient)),
-        child: Icon(Icons.monitor_heart_outlined,
-            size: size * 0.54, color: tokens.onAccent));
-  }
-}

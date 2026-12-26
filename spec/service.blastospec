@@ -36,13 +36,14 @@
     "redirect_uri": "blasto-pulse://auth/callback",
     "post_logout_redirect_uri": "blasto-pulse://auth/callback",
     "scope": "openid profile email",
-    "offered_when": "GET /api/auth/me or GET /api/auth/session returns sso_enabled true with sso_login_url /api/auth/sso/login on an HTTPS server",
+    "offered_when": "The main sign-in screen always offers Sign in with Blasto Core. After the Blasto URL resolves to Pulse, GET /api/auth/me or GET /api/auth/session must return sso_enabled true with sso_login_url /api/auth/sso/login on an HTTPS server",
     "issuer": "HTTPS origin of the /authorize redirect from /api/auth/sso/login. Discovery must repeat it exactly and keep every endpoint on it.",
     "flow": "System browser, Authorization Code, PKCE S256, state and nonce. Refuse callbacks with another state, an error or no single code.",
     "tokens": "In memory only. The access token goes only to the Pulse server. Requests share one renewal per single-use refresh token.",
     "sign_out": "POST /api/auth/logout, then open end_session_endpoint with id_token_hint. This ends the session in every Blasto app. Switch server only leaves this app.",
     "ended_elsewhere": "Return to sign-in when Core refuses a renewal",
-    "fallback": "Email and password sign-in stays available with and without Core"
+    "fallback": "Email and password sign-in stays available under More options, with and without Core",
+    "blasto_url": "The sign-in screen asks for one Blasto URL. Add https when omitted, strip trailing slashes, remember the saved value, and never default to a hosted *.blasto.dev origin. Resolve Pulse from that host, a pulse sibling, or Core OpenID discovery at /.well-known/openid-configuration."
   },
   "parity": {
     "repository": "blastoinc/pulse",
@@ -122,7 +123,8 @@
     "tabs": ["Discover", "Opportunities"],
     "settings": "Account menu",
     "worksheets": "Listed in Opportunities",
-    "demo_mode": "Hidden in customer release builds. Debug builds offer Demo Mode. Store review builds may keep it with STORE_REVIEW=true."
+    "demo_mode": "Hidden in customer release builds. Debug builds offer Demo Mode. Store review builds may keep it with STORE_REVIEW=true.",
+    "sign_in": "Centered card with the Blasto Pulse icon, one Blasto URL field, Sign in with Blasto Core, and the shared-app subtitle. Email, setup and register stay collapsed under More options."
   },
   "app_switcher": {
     "contract": "blastoinc/branding/contracts/app-switcher-v1.json#switcher_schema",

@@ -2,9 +2,9 @@
 
 The official Android and iOS app for [Blasto Pulse](https://pulse.blasto.dev), by Blasto Inc. It connects to [blastoinc/pulse](https://github.com/blastoinc/pulse) API v1 for problem discovery powered by Blasto Core and project handoff to Blasto Vibe.
 
-Existing users can **Sign in** with email and password. **Initial Setup** (first owner) and **Register** require an invite code. Without a code, choose **Need an invite? Request waitlist access** on either form. Enter your name and email. Company and use case are optional. Your request stays pending until reviewed. Once you receive a code, return to the same signup form.
+Enter your **Blasto URL** and choose **Sign in with Blasto Core**. One login in the system browser works across Blasto apps, and **Account → Settings → Sign out of all Blasto apps** ends it everywhere. The app adds `https://` when needed and finds Pulse and Core from the customer host. There is no hosted default URL.
 
-If the server uses Blasto Core, choose **Sign in with Blasto Core**. One login in the system browser works across Blasto apps, and **Account → Settings → Sign out of all Blasto apps** ends it everywhere. Email and password sign-in keeps working.
+Email sign-in, **Initial Setup** (first owner) and **Register** stay under **More options**. Setup and registration require an invite code. Without a code, choose **Need an invite? Request waitlist access** on either form. Enter your name and email. Company and use case are optional. Your request stays pending until reviewed. Once you receive a code, return to the same signup form.
 
 Customer release builds do not offer Demo Mode on the sign-in screen. Store review builds can keep it with `--dart-define=STORE_REVIEW=true`. Debug builds still offer Demo Mode for local checks. Demo handoffs only show a preview.
 
@@ -28,7 +28,7 @@ API v1 represents saved state and workflow status through mobile conventions on 
 
 ## Blasto Core sign-in
 
-The app offers Core sign-in when the server reports `sso_enabled` at `/api/auth/me` or `/api/auth/session`. The server and Core both need HTTPS. In Core, register a public client with the ID `pulse-mobile`, the app `pulse`, and `blasto-pulse://auth/callback` as both a redirect URI and a post-logout redirect URI. The app uses Authorization Code with PKCE S256 and sends the Core access token to Pulse as a bearer token.
+The main screen offers **Sign in with Blasto Core**. The app resolves the Pulse origin from the Blasto URL, then offers Core when that server reports `sso_enabled` at `/api/auth/me` or `/api/auth/session`. The server and Core both need HTTPS. In Core, register a public client with the ID `pulse-mobile`, the app `pulse`, and `blasto-pulse://auth/callback` as both a redirect URI and a post-logout redirect URI. The app uses Authorization Code with PKCE S256 and sends the Core access token to Pulse as a bearer token.
 
 ## Voice & Car Mode
 

@@ -18,7 +18,8 @@ class ServerStore {
   }
 
   Future<bool> saveLanguage(String value) => prefs.setString('language', value);
-  String get url => prefs.getString('url') ?? 'https://pulse.blasto.dev';
+  String get url => prefs.getString('url') ?? '';
+  String get blastoUrl => prefs.getString('blasto_url') ?? url;
   String get theme {
     final value =
         prefs.getString('theme_preference') ?? prefs.getString('theme') ?? '';
@@ -31,6 +32,8 @@ class ServerStore {
       'theme_preference',
       name == 'light' || name == 'dark' || name == 'system' ? name : 'system');
   Future<bool> saveUrl(String value) => prefs.setString('url', value);
+  Future<bool> saveBlastoUrl(String value) =>
+      prefs.setString('blasto_url', value);
 }
 
 class PulseClient {
@@ -59,6 +62,7 @@ class PulseClient {
   }
 
   String apiVersion = '';
+  http.Client get transport => _http;
   PulseClient(String url,
       {http.Client? client, String token = '', String? language})
       : _token = token,
