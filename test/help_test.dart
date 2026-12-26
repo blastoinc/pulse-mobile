@@ -7,6 +7,7 @@ import 'package:pulse_mobile/date_format.dart';
 import 'package:pulse_mobile/help.dart';
 import 'package:pulse_mobile/help_docs.dart';
 import 'package:pulse_mobile/l10n/app_localizations.dart';
+import 'package:pulse_mobile/markdown_view.dart';
 import 'package:pulse_mobile/server.dart';
 
 void main() {
@@ -158,4 +159,50 @@ void main() {
       expect(find.byType(ActionChip), findsNothing);
     });
   }
+
+  testWidgets('Assistant replies render Markdown and questions stay plain',
+      (tester) async {
+    final api = PulseClient('https://pulse.blasto.dev',
+        client: MockClient((request) async {
+      if (request.url.path == '/api/help/docs') {
+        return http.Response('', 404);
+      }
+      expect(request.url.path, '/api/help/ask');
+      return http.Response(
+          jsonEncode({
+            'api_version': '1',
+            'answer':
+                '# Reset access\n\nUse **Forgot Password** and keep `token` ready.\n\n- Open Help\n- Ask again\n\n| Step | Action |\n| --- | --- |\n| 1 | Reset |',
+            'citations': [
+              {'id': 'support', 'title': 'Support', 'category': 'Support'}
+            ],
+            'ai_configured': true,
+            'provider': 'example',
+            'model': 'sample'
+          }),
+          200);
+    }));
+    addTearDown(api.close);
+    await tester.pumpWidget(MaterialApp(
+        locale: const Locale('en'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(body: HelpEntry(api))));
+    await tester.tap(find.text(en.helpTitle));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(en.helpAssistant));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).last, '# Keep this raw');
+    await tester.tap(find.byTooltip(en.helpSend));
+    await tester.pumpAndSettle();
+    expect(find.text('# Keep this raw'), findsOneWidget);
+    expect(find.byType(PulseMarkdown), findsOneWidget);
+    expect(find.text('Reset access'), findsOneWidget);
+    expect(find.text('# Reset access'), findsNothing);
+    expect(find.textContaining('Forgot Password'), findsWidgets);
+    expect(find.textContaining('token'), findsWidgets);
+    expect(find.text('Open Help'), findsOneWidget);
+    expect(find.text('Step'), findsOneWidget);
+    expect(find.text('Reset'), findsOneWidget);
+  });
 }

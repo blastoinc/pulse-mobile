@@ -106,6 +106,7 @@
   "bundle": "JSON bundle",
   "openProject": "Open project",
   "cannotOpen": "Cannot open project",
+  "cannotOpenLink": "Cannot open link",
   "close": "Close",
   "confirmDelete": "Delete opportunity and its worksheets?",
   "cancel": "Cancel",

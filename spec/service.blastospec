@@ -80,6 +80,7 @@
     "clarifying_prompts",
     "planning_worksheets",
     "markdown_export",
+    "markdown_rendering",
     "vibe_handoff",
     "email_notifications",
     "licensing",
@@ -116,7 +117,32 @@
     "page": "help/assistant",
     "article_ids": ["start", "core", "signals", "worksheets", "apps", "support"],
     "session": "In memory per Help route, workspace and language",
-    "fallback": "Bundled articles and keyword excerpts for offline, incompatible servers and signed-out use"
+    "fallback": "Bundled articles and keyword excerpts for offline, incompatible servers and signed-out use",
+    "assistant_replies": "Render GitHub Flavored Markdown in assistant replies. Keep user questions as plain text."
+  },
+  "markdown": {
+    "surfaces": [
+      "Help assistant replies",
+      "Sent, demo and offline brief from bundle.markdown",
+      "Worksheet Markdown preview"
+    ],
+    "features": [
+      "headings",
+      "bold",
+      "italic",
+      "strikethrough",
+      "ordered lists",
+      "unordered lists",
+      "blockquotes",
+      "inline code",
+      "fenced code blocks",
+      "clickable links",
+      "tables"
+    ],
+    "links": "Open http, https and mailto links in the system browser. Ignore other schemes.",
+    "worksheet_preview": "Render the last saved Markdown export as a readable preview. The export endpoint still returns text/markdown.",
+    "implementation": ["lib/markdown_view.dart", "lib/help.dart", "lib/opportunities.dart", "lib/worksheets.dart"],
+    "tests": ["test/markdown_test.dart", "test/help_test.dart", "test/widget_test.dart"]
   },
   "navigation": {
     "tabs": ["Discover", "Opportunities"],
