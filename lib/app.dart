@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'car_voice.dart';
 import 'core_sso.dart';
@@ -13,12 +14,16 @@ import 'server.dart';
 import 'settings.dart';
 import 'switcher_ui.dart';
 import 'theme.dart';
-import 'worksheets.dart';
 import 'workspace.dart';
 
 export 'theme.dart' show pulseTheme;
 
 typedef OpenServer = PulseClient Function(String url, {String? language});
+
+/// Customer release builds hide Demo Mode. Store review can keep it with
+/// `--dart-define=STORE_REVIEW=true`. Debug and tests still offer it.
+bool get offerDemoMode =>
+    !kReleaseMode || const bool.fromEnvironment('STORE_REVIEW');
 
 class PulseApp extends StatefulWidget {
   final ServerStore store;
@@ -137,6 +142,17 @@ class _PulseAppState extends State<PulseApp> with WidgetsBindingObserver {
     Widget settings(Workspace active) =>
         Settings(active, voice, languages, themes, exit, browse: widget.browse);
 
+    void openSettings(BuildContext context, Workspace active) {
+      FocusManager.instance.primaryFocus?.unfocus();
+      Navigator.of(context).push(MaterialPageRoute<void>(
+          builder: (context) => Scaffold(
+              appBar: AppBar(title: Text(context.l10n.settings)),
+              body: SafeArea(
+                  child: ListenableBuilder(
+                      listenable: active,
+                      builder: (context, child) => settings(active))))));
+    }
+
     return MaterialApp(
         // Drop any open routes when the workspace session changes.
         key: ValueKey((w, suspended)),
@@ -167,9 +183,9 @@ class _PulseAppState extends State<PulseApp> with WidgetsBindingObserver {
                         actions: [
                           if (w.demo)
                             Padding(
-                                padding: const EdgeInsets.only(right: 16),
-                                child: Text(context.l10n.demoMode))
-                          else if (!suspended)
+                                padding: const EdgeInsets.only(right: 8),
+                                child: Text(context.l10n.demoMode)),
+                          if (!w.demo && !suspended)
                             IconButton(
                                 tooltip: context.l10n.refresh,
                                 onPressed: () async {
@@ -181,14 +197,26 @@ class _PulseAppState extends State<PulseApp> with WidgetsBindingObserver {
                                     }
                                   }
                                 },
-                                icon: const Icon(Icons.refresh))
+                                icon: const Icon(Icons.refresh)),
+                          if (!suspended)
+                            PopupMenuButton<String>(
+                                tooltip: context.l10n.account,
+                                icon: const Icon(Icons.account_circle_outlined),
+                                onSelected: (value) {
+                                  if (value == 'settings') {
+                                    openSettings(context, w);
+                                  }
+                                },
+                                itemBuilder: (context) => [
+                                      PopupMenuItem(
+                                          value: 'settings',
+                                          child: Text(context.l10n.settings))
+                                    ])
                         ]),
                     body: SafeArea(
                         child: suspended ? settings(w) : IndexedStack(index: index, children: [
                       Discover(w),
-                      Opportunities(w),
-                      Worksheets(w),
-                      settings(w)
+                      Opportunities(w)
                     ])),
                     bottomNavigationBar: suspended ? null : NavigationBar(
                         selectedIndex: index,
@@ -202,13 +230,7 @@ class _PulseAppState extends State<PulseApp> with WidgetsBindingObserver {
                               label: context.l10n.discover),
                           NavigationDestination(
                               icon: const Icon(Icons.insights),
-                              label: context.l10n.opportunities),
-                          NavigationDestination(
-                              icon: const Icon(Icons.assignment_outlined),
-                              label: context.l10n.worksheets),
-                          NavigationDestination(
-                              icon: const Icon(Icons.tune),
-                              label: context.l10n.settings)
+                              label: context.l10n.opportunities)
                         ]))));
   }
 }
@@ -505,15 +527,16 @@ class _AccessState extends State<_Access> {
                   child: Text(context.l10n.haveToken)),
           ],
         ]),
-        OutlinedButton.icon(
-            icon: const Icon(Icons.offline_bolt_outlined),
-            label: Text(context.l10n.demoMode),
-            onPressed: () async {
-              final w = Workspace(null);
-              await w.load();
-              if (!mounted) return;
-              widget.enter(w);
-            }),
+        if (offerDemoMode)
+          OutlinedButton.icon(
+              icon: const Icon(Icons.offline_bolt_outlined),
+              label: Text(context.l10n.demoMode),
+              onPressed: () async {
+                final w = Workspace(null);
+                await w.load();
+                if (!mounted) return;
+                widget.enter(w);
+              }),
         const HelpEntry(null)
       ])));
 }

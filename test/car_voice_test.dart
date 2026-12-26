@@ -159,6 +159,8 @@ void main() {
     await tester.pumpWidget(PulseApp(store: ServerStore(prefs)));
     await tester.pumpAndSettle();
     await tap('Demo Mode');
+    await tester.tap(find.byTooltip('Account'));
+    await tester.pumpAndSettle();
     await tap('Settings');
     await tap('Voice & Car Mode');
     expect(find.text('Android Auto'), findsOneWidget);

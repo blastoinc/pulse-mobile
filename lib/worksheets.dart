@@ -73,12 +73,15 @@ class Worksheets extends StatelessWidget {
   final Workspace w;
   const Worksheets(this.w, {super.key});
   @override
-  Widget build(BuildContext context) => PageBody([
+  Widget build(BuildContext context) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
         Heading(context.l10n.planning),
         if (w.sheets.isEmpty) Text(context.l10n.openOpportunity),
         for (final sheet in w.sheets)
           Card(
               child: ListTile(
+                  key: ValueKey('worksheet-${sheet.id}'),
                   title: Text(w.title(sheet, context.l10n)),
                   subtitle:
                       LinearProgressIndicator(value: sheet.completionPct / 100),

@@ -2,7 +2,7 @@
 
 ## Try it on a parked phone
 
-Open Demo Mode, then Settings → Voice & Car Mode. Select English or Español, enable auto-read and tap the microphone. Grant microphone and speech permissions, then retry if prompted. For research and risks you can also enter a topic or opportunity title before tapping the corresponding row. With an empty field the row listens for the topic or title alone.
+Sign in, open Account, then Settings → Voice & Car Mode. Select English or Español, enable auto-read and tap the microphone. Grant microphone and speech permissions, then retry if prompted. For research and risks you can also enter a topic or opportunity title before tapping the corresponding row. With an empty field the row listens for the topic or title alone.
 
 | English | Español |
 | --- | --- |
@@ -13,7 +13,7 @@ Open Demo Mode, then Settings → Voice & Car Mode. Select English or Español, 
 
 Research uses the topic for industry and workflow, a generic customer persona, the first available model, all lenses and default answers. Rankings read the two highest scores. Risks use the highest-ranked matching title and run a stress test if needed. Workspace content retains its original language. **Live sending immediately requests import of the top opportunity.** Demo only previews. If a request is unconfirmed, check the workspace or Blasto Vibe before retrying.
 
-Keep the phone workspace open. The car service and Siri reuse the phone engine. After a restart or sign-out, enter Demo Mode or sign in again. The bridge label confirms native channel registration only. It cannot verify car connection, permissions or store approval. Voice preferences store language and auto-read only. Recognition may use platform network services. Offline, try typed demo actions or read loaded rankings. Failed live requests never replay in demo.
+Keep the phone workspace open. The car service and Siri reuse the phone engine. After a restart or sign-out, sign in again. The bridge label confirms native channel registration only. It cannot verify car connection, permissions or store approval. Voice preferences store language and auto-read only. Recognition may use platform network services. Offline, try typed sample actions or read loaded rankings. Failed live requests never replay in a sample workspace.
 
 ## Apple
 
@@ -26,7 +26,7 @@ Keep the phone workspace open. The car service and Siri reuse the phone engine. 
 
 The AndroidX projected service uses car API level 7 or higher. [Google requires a supported category](https://developer.android.com/training/cars/apps). General research has no established category here. The service declares the template descriptor and service action only. A host may hide it until a qualifying category is identified and added to the intent filter. Do not advertise an unrelated category.
 
-1. Install the CI build for dev.blasto.pulse_mobile, enter Demo Mode and grant microphone access from the phone. Test the phone recognizer first. Microphone routing, background capture and focus depend on the device and host.
+1. Install the CI build for dev.blasto.pulse_mobile, sign in and grant microphone access from the phone. Test the phone recognizer first. Microphone routing, background capture and focus depend on the device and host.
 2. Follow the [DHU instructions](https://developer.android.com/training/cars/testing/dhu). Install the Android Auto Desktop Head Unit emulator from SDK Tools. Enable Android Auto developer mode and start the head unit server. Connect a USB debugging device, authorize it and run `adb forward tcp:5277 tcp:5277`. Launch `desktop-head-unit` from the SDK extras/google/auto directory.
 3. On an eligible host, open Blasto Pulse and exercise the five rows in both languages. Check short replies, muted readout, permission denial, recognition timeout, audio interruption, network loss, sign-out and reconnection.
 
