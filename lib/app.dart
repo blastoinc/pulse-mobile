@@ -38,7 +38,7 @@ class PulseApp extends StatefulWidget {
       this.open = PulseClient.new,
       this.browse = openBrowser,
       BlastoAccountStore? accounts})
-      : accounts = accounts ?? ChannelBlastoAccountStore();
+      : accounts = accounts ?? MemoryBlastoAccountStore();
   @override
   State<PulseApp> createState() => _PulseAppState();
 }
@@ -75,17 +75,25 @@ class _PulseAppState extends State<PulseApp> with WidgetsBindingObserver {
   }
 
   Future<void> persistAccount(PulseClient api, String blastoUrl,
-      {String email = ''}) async {
+      {String email = '', String? id}) async {
+    final built = accountFromClient(api, blastoUrl, email: email);
     final current = book.accounts.where((account) =>
-        account.id ==
-        accountFromClient(api, blastoUrl, email: email).id);
-    final saved = accountFromClient(api, blastoUrl,
-        email: email,
-        addedAt: current.isEmpty ? null : current.first.addedAt);
+        account.id == (id ?? built.id));
+    final saved = BlastoAccount(
+      id: id ?? built.id,
+      blastoUrl: built.blastoUrl,
+      email: built.email,
+      displayName: built.displayName,
+      accessToken: built.accessToken,
+      refreshToken: built.refreshToken,
+      idToken: built.idToken,
+      expiresAt: built.expiresAt,
+      addedAt: current.isEmpty ? built.addedAt : current.first.addedAt,
+    );
     book = book.upsert(saved);
     await widget.accounts.save(book);
     api.core?.onRenewed = () {
-      unawaited(persistAccount(api, blastoUrl, email: email));
+      unawaited(persistAccount(api, blastoUrl, email: email, id: saved.id));
     };
   }
 
@@ -119,7 +127,8 @@ class _PulseAppState extends State<PulseApp> with WidgetsBindingObserver {
       }
       await widget.store.saveUrl(api.baseUrl);
       await widget.store.saveBlastoUrl(account.blastoUrl);
-      await persistAccount(api, account.blastoUrl, email: account.email);
+      await persistAccount(api, account.blastoUrl,
+          email: account.email, id: account.id);
       if (!mounted) {
         w.dispose();
         return;
@@ -290,7 +299,7 @@ class _PulseAppState extends State<PulseApp> with WidgetsBindingObserver {
         darkTheme: pulseTheme(true),
         themeMode: themes.mode,
         home: restoring
-            ? const Scaffold(body: Center(child: CircularProgressIndicator()))
+            ? const Scaffold(body: SizedBox.shrink())
             : w == null
             ? _Access(widget.store, enter, widget.open, widget.browse,
                 callbacks.stream, farewell, persistAccount,

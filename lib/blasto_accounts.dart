@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/services.dart';
@@ -259,11 +260,15 @@ class ChannelBlastoAccountStore implements BlastoAccountStore {
   @override
   Future<BlastoAccountBook> load() async {
     try {
-      final raw = await channel.invokeMethod<String>('load');
+      final raw = await channel
+          .invokeMethod<String>('load')
+          .timeout(const Duration(seconds: 2));
       return BlastoAccountBook.parse(raw);
     } on MissingPluginException {
       return fallback.load();
     } on PlatformException {
+      return fallback.load();
+    } on Exception {
       return fallback.load();
     }
   }
@@ -272,11 +277,15 @@ class ChannelBlastoAccountStore implements BlastoAccountStore {
   Future<void> save(BlastoAccountBook book) async {
     await fallback.save(book);
     try {
-      await channel.invokeMethod<void>('save', book.encode());
+      await channel
+          .invokeMethod<void>('save', book.encode())
+          .timeout(const Duration(seconds: 2));
     } on MissingPluginException {
       // Tests and desktop hosts keep the in-memory copy.
     } on PlatformException {
       // A locked device still has the in-memory session.
+    } on Exception {
+      // Keep the in-memory session if the native store is unavailable.
     }
   }
 }
