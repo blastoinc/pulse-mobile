@@ -9,8 +9,11 @@ plugins {
 
 if (file("google-services.json").exists()) apply(plugin = "com.google.gms.google-services")
 
-fun envValue(name: String): String? =
-    System.getenv(name)?.trim()?.takeIf { it.isNotEmpty() }
+fun envValue(name: String, trim: Boolean = true): String? {
+    val value = System.getenv(name) ?: return null
+    val normalized = if (trim) value.trim() else value
+    return normalized.takeIf { it.isNotEmpty() }
+}
 
 val keystoreProperties = Properties()
 val keystorePropertiesFile = rootProject.file("key.properties")
@@ -18,13 +21,18 @@ if (keystorePropertiesFile.exists()) {
     keystoreProperties.load(FileInputStream(keystorePropertiesFile))
 }
 
-fun propertyValue(name: String): String? =
-    keystoreProperties.getProperty(name)?.trim()?.takeIf { it.isNotEmpty() }
+fun propertyValue(name: String, trim: Boolean = true): String? {
+    val value = keystoreProperties.getProperty(name) ?: return null
+    val normalized = if (trim) value.trim() else value
+    return normalized.takeIf { it.isNotEmpty() }
+}
 
 val releaseStoreFile = propertyValue("storeFile") ?: envValue("CM_KEYSTORE_PATH")
-val releaseStorePassword = propertyValue("storePassword") ?: envValue("CM_KEYSTORE_PASSWORD")
+val releaseStorePassword = propertyValue("storePassword", trim = false)
+    ?: envValue("CM_KEYSTORE_PASSWORD", trim = false)
 val releaseKeyAlias = propertyValue("keyAlias") ?: envValue("CM_KEY_ALIAS")
-val releaseKeyPassword = propertyValue("keyPassword") ?: envValue("CM_KEY_PASSWORD")
+val releaseKeyPassword = propertyValue("keyPassword", trim = false)
+    ?: envValue("CM_KEY_PASSWORD", trim = false)
 val hasReleaseSigning = listOf(
     releaseStoreFile,
     releaseStorePassword,

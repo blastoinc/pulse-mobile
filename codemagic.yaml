@@ -18,7 +18,7 @@ workflows:
       - name: Set up code signing
         script: xcode-project use-profiles
       - name: Build signed IPA
-        script: flutter build ipa --release --export-options-plist=/Users/builder/export_options.plist
+        script: flutter build ipa --release --build-number=$PROJECT_BUILD_NUMBER --export-options-plist=/Users/builder/export_options.plist
     artifacts:
       - build/ios/ipa/*.ipa
       - /tmp/xcodebuild_logs/*.log
@@ -43,13 +43,17 @@ workflows:
       - name: Get Flutter packages
         script: flutter pub get
       - name: Build signed release AAB
-        script: flutter build appbundle --release
+        script: flutter build appbundle --release --build-number=$PROJECT_BUILD_NUMBER
       - name: Build signed release APK
-        script: flutter build apk --release
+        script: flutter build apk --release --build-number=$PROJECT_BUILD_NUMBER
+      - name: Publish to Google Play internal track
+        script: |
+          google-play bundles publish \
+            --credentials "@env:GCLOUD_SERVICE_ACCOUNT_CREDENTIALS" \
+            --track internal \
+            --bundle build/app/outputs/bundle/release/app-release.aab
+        when:
+          condition: env.GCLOUD_SERVICE_ACCOUNT_CREDENTIALS != ""
     artifacts:
       - build/app/outputs/bundle/release/*.aab
       - build/app/outputs/flutter-apk/*.apk
-    publishing:
-      google_play:
-        credentials: $GCLOUD_SERVICE_ACCOUNT_CREDENTIALS
-        track: internal

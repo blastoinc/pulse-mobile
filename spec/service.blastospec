@@ -116,14 +116,16 @@
       "bundle_identifier": "dev.blasto.pulseMobile",
       "signing": "app_store",
       "app_store_connect": "blasto_asc",
-      "publish": "Upload the signed IPA and submit to TestFlight Internal Testers"
+      "publish": "Upload the signed IPA and submit to TestFlight Internal Testers",
+      "build_number": "Codemagic PROJECT_BUILD_NUMBER"
     },
     "android": {
       "workflow": "android-release",
       "application_id": "dev.blasto.pulse_mobile",
       "signing": "blasto_upload_keystore, or local android/key.properties, or CM_KEYSTORE_PATH with CM_KEYSTORE_PASSWORD, CM_KEY_ALIAS and CM_KEY_PASSWORD",
       "artifacts": ["release AAB", "release APK"],
-      "publish": "Google Play internal track when GCLOUD_SERVICE_ACCOUNT_CREDENTIALS is configured"
+      "publish": "Google Play internal track only when GCLOUD_SERVICE_ACCOUNT_CREDENTIALS is configured. Skip the upload when that secret is absent.",
+      "build_number": "Codemagic PROJECT_BUILD_NUMBER"
     }
   },
   "theme": {
