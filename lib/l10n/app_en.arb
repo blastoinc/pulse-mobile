@@ -400,7 +400,7 @@
   "helpWorksheetsTitle": "Worksheets and Blasto Vibe Handoff Bundles",
   "helpWorksheetsCategory": "Planning",
   "helpWorksheetsSummary": "Turn an opportunity into a plan and export it for development.",
-  "helpWorksheetsBody": "Create a worksheet from an opportunity. Open it from Opportunities, choose the buyer, narrow the scope and save your notes. Export Markdown for a readable copy.\n\nThe project owner can send the opportunity to Blasto Vibe. The bundle includes the project, worksheets and Markdown. With no destination configured, download the JSON bundle. If an import fails, check the destination before retrying to avoid duplicates.",
+  "helpWorksheetsBody": "Create a worksheet from an opportunity. In Worksheets, choose the buyer, narrow the scope and save your notes. Export Markdown for a readable copy.\n\nThe project owner can send the opportunity to Blasto Vibe. The bundle includes the project, worksheets and Markdown. With no destination configured, download the JSON bundle. If an import fails, check the destination before retrying to avoid duplicates.",
   "helpWorksheetsKeywords": "worksheet, export, markdown, JSON, handoff, import",
   "helpAppsTitle": "Mobile and Desktop Apps",
   "helpAppsCategory": "Connections",

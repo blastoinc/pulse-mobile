@@ -400,7 +400,7 @@
   "helpWorksheetsTitle": "Hojas de trabajo y paquetes de entrega a Blasto Vibe",
   "helpWorksheetsCategory": "Planificación",
   "helpWorksheetsSummary": "Convierta una oportunidad en un plan y expórtelo para el desarrollo.",
-  "helpWorksheetsBody": "Cree una hoja de trabajo desde una oportunidad. Ábrala desde Oportunidades, elija al comprador, delimite el alcance y guarde sus notas. Exporte en Markdown para obtener una copia legible.\n\nEl propietario del proyecto puede enviar la oportunidad a Blasto Vibe. El paquete incluye el proyecto, las hojas y el contenido en Markdown. Si no hay un destino configurado, descargue el paquete JSON. Si falla la importación, revise el destino antes de reintentar para evitar duplicados.",
+  "helpWorksheetsBody": "Cree una hoja de trabajo desde una oportunidad. En Hojas de trabajo, elija al comprador, delimite el alcance y guarde sus notas. Exporte en Markdown para obtener una copia legible.\n\nEl propietario del proyecto puede enviar la oportunidad a Blasto Vibe. El paquete incluye el proyecto, las hojas y el contenido en Markdown. Si no hay un destino configurado, descargue el paquete JSON. Si falla la importación, revise el destino antes de reintentar para evitar duplicados.",
   "helpWorksheetsKeywords": "hoja, exportar, markdown, JSON, entrega, importar",
   "helpAppsTitle": "Aplicaciones móviles y de escritorio",
   "helpAppsCategory": "Conexiones",
