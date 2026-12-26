@@ -1,3 +1,4 @@
 "NSSpeechRecognitionUsageDescription" = "Blasto Pulse reconoce comandos de voz para investigar y consultar oportunidades.";
 "NSMicrophoneUsageDescription" = "Blasto Pulse escucha cuando usted inicia un comando de voz.";
 "NSSiriUsageDescription" = "Siri ejecuta atajos de Blasto Pulse.";
+"NSCameraUsageDescription" = "Blasto Pulse usa la cámara para escanear un código QR de inicio de sesión.";

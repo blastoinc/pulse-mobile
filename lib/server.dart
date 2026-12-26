@@ -18,7 +18,8 @@ class ServerStore {
   }
 
   Future<bool> saveLanguage(String value) => prefs.setString('language', value);
-  String get url => prefs.getString('url') ?? 'https://pulse.blasto.dev';
+  String get url => prefs.getString('url') ?? '';
+  String get blastoUrl => prefs.getString('blasto_url') ?? url;
   String get theme {
     final value =
         prefs.getString('theme_preference') ?? prefs.getString('theme') ?? '';
@@ -31,6 +32,8 @@ class ServerStore {
       'theme_preference',
       name == 'light' || name == 'dark' || name == 'system' ? name : 'system');
   Future<bool> saveUrl(String value) => prefs.setString('url', value);
+  Future<bool> saveBlastoUrl(String value) =>
+      prefs.setString('blasto_url', value);
 }
 
 class PulseClient {
@@ -59,6 +62,7 @@ class PulseClient {
   }
 
   String apiVersion = '';
+  http.Client get transport => _http;
   PulseClient(String url,
       {http.Client? client, String token = '', String? language})
       : _token = token,
@@ -119,6 +123,24 @@ class PulseClient {
 
   Future<void> finishCore(CoreSignIn attempt, String code) async {
     core = await attempt.exchange(code, _http);
+  }
+
+  /// Restores a shared Core session from another Blasto app or a previous launch.
+  Future<void> restoreCore({
+    required String accessToken,
+    required String idToken,
+    String? refreshToken,
+    required DateTime expires,
+  }) async {
+    core = CoreSession.restore(
+      await CoreProvider.find(baseUrl, _http),
+      _http,
+      accessToken: accessToken,
+      idToken: idToken,
+      refreshToken: refreshToken,
+      expires: expires,
+    );
+    await core!.ensureFresh();
   }
 
   Future<String> _send(String path, String method, Json? data) async {

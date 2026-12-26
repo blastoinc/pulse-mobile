@@ -8,8 +8,10 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:pulse_mobile/app.dart';
+import 'package:pulse_mobile/blasto_accounts.dart';
 import 'package:pulse_mobile/core_sso.dart';
 import 'package:pulse_mobile/date_format.dart';
+import 'package:pulse_mobile/qr_login.dart';
 import 'package:pulse_mobile/domain.dart';
 import 'package:pulse_mobile/server.dart';
 
@@ -72,7 +74,17 @@ class Fake {
             'token_type': 'Bearer',
             'expires_in': expiresIn,
           }),
-        _ => json({}, 404),
+        '/api/auth/qr/redeem' => json({
+            'access_token': 'access-qr',
+            'id_token': idToken({'email': 'qr@example.org', 'name': 'Quinn'}),
+            'refresh_token': 'refresh-qr',
+            'token_type': 'Bearer',
+            'expires_in': expiresIn,
+            'email': 'qr@example.org',
+            'displayName': 'Quinn',
+          }),
+        '/api/auth/qr/approve' => json({'ok': true}),
+        _ => http.Response('{}', 404),
       };
     }
     final fields = {
@@ -412,6 +424,36 @@ void main() {
         'android:pathPrefix="/callback"',
       ),
     );
+    expect(manifest, contains('dev.blasto.permission.SHARED_ACCOUNTS'));
+    expect(manifest, contains('android:protectionLevel="signature"'));
+    expect(manifest, contains(r'${applicationId}.blasto_accounts'));
+    expect(manifest, contains('dev.blasto.vibe_app'));
+    expect(manifest, contains('dev.blasto.bots_app'));
+    expect(manifest, contains('dev.blasto.command.center'));
+    final entitlements =
+        File('ios/Runner/Runner.entitlements').readAsStringSync();
+    expect(entitlements, contains('keychain-access-groups'));
+    expect(entitlements, contains(r'$(AppIdentifierPrefix)dev.blasto.shared'));
+    final project =
+        File('ios/Runner.xcodeproj/project.pbxproj').readAsStringSync();
+    expect(project, contains('CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements'));
+    expect(plist, contains('NSCameraUsageDescription'));
+    expect(manifest, contains('android.permission.CAMERA'));
+  });
+
+  test('QR login URIs carry the customer Core URL and mode', () {
+    final link = parseQrLogin(
+        'blasto://qr-login?v=1&core=${Uri.encodeComponent(core)}&mode=link&code=link-1');
+    expect(link.core, core);
+    expect(link.code, 'link-1');
+    expect(link.linksDevice, isTrue);
+    final approve = parseQrLogin(
+        'blasto://qr-login?v=1&core=${Uri.encodeComponent('https://blasto.customer.example')}&mode=approve&challenge=chal-9');
+    expect(approve.core, 'https://blasto.customer.example');
+    expect(approve.challenge, 'chal-9');
+    expect(approve.host, 'blasto.customer.example');
+    expect(() => parseQrLogin('blasto://qr-login?v=2&core=$core&mode=link&code=x'),
+        throwsFormatException);
   });
 
   group('app', () {
@@ -420,7 +462,8 @@ void main() {
     var canOpen = true;
     setUpAll(initializeDates);
     setUp(() async {
-      SharedPreferences.setMockInitialValues({'language': 'en'});
+      SharedPreferences.setMockInitialValues(
+          {'language': 'en', 'url': pulse, 'blasto_url': pulse});
       store = ServerStore(await SharedPreferences.getInstance());
       opened.clear();
       canOpen = true;
@@ -492,7 +535,8 @@ void main() {
           'Bearer access-1');
       await receive(t, 'blasto-pulse://open');
       expect(find.text('New research run'), findsOneWidget);
-      expect(store.prefs.getKeys(), {'language', 'url'});
+      expect(store.prefs.getKeys(), {'language', 'url', 'blasto_url'});
+      expect(store.prefs.getKeys().any((key) => key.contains('token')), isFalse);
 
       await openSettings(t);
       await tap(t, find.text('Sign out of all Blasto apps'));
@@ -554,16 +598,15 @@ void main() {
       expect(opened, hasLength(1));
     });
 
-    testWidgets('editing the server checks for Core again', (t) async {
+    testWidgets('editing the Blasto URL resolves Pulse again', (t) async {
       await launch(t);
       expect(coreButton, findsOneWidget);
       fake.sso = false;
-      await t.enterText(find.widgetWithText(TextFormField, 'Server URL'),
-          'https://other.blasto.dev');
-      await t.pump(const Duration(seconds: 1));
-      await t.pumpAndSettle();
-      expect(coreButton, findsNothing);
-      expect(fake.requests.last.url.host, 'other.blasto.dev');
+      await t.enterText(find.widgetWithText(TextFormField, 'Blasto URL'),
+          'other.blasto.dev');
+      await tap(t, coreButton);
+      expect(find.textContaining('not available'), findsOneWidget);
+      expect(fake.requests.any((r) => r.url.host == 'other.blasto.dev'), isTrue);
     });
 
     for (final sso in [true, false]) {
@@ -571,7 +614,8 @@ void main() {
           (t) async {
         fake.sso = sso;
         await launch(t);
-        expect(coreButton, sso ? findsOneWidget : findsNothing);
+        expect(coreButton, findsOneWidget);
+        await tap(t, find.text('More options'));
         await t.enterText(
             find.widgetWithText(TextFormField, 'Email'), 'user@example.org');
         await t.enterText(
@@ -590,8 +634,146 @@ void main() {
         expect(fake.to('/api/auth/logout'), hasLength(1));
         expect(fake.to('/token'), isEmpty);
         expect(opened, isEmpty);
-        expect(find.text('Server URL'), findsOneWidget);
+        expect(find.text('Blasto URL'), findsOneWidget);
       });
     }
+
+    testWidgets('restores the active shared account on launch', (t) async {
+      final accounts = MemoryBlastoAccountStore(BlastoAccountBook(
+        activeAccountId: '$pulse|user',
+        accounts: [
+          BlastoAccount(
+            id: '$pulse|user',
+            blastoUrl: pulse,
+            email: 'user@example.org',
+            displayName: 'Casey',
+            accessToken: 'access-saved',
+            refreshToken: 'refresh-saved',
+            idToken: idToken(),
+            expiresAt: DateTime.now()
+                .toUtc()
+                .add(const Duration(hours: 1))
+                .toIso8601String(),
+            addedAt: DateTime.now().toUtc().toIso8601String(),
+          )
+        ],
+      ));
+      await t.pumpWidget(PulseApp(
+          store: store,
+          open: fake.open,
+          browse: (url) async {
+            opened.add(url);
+            return canOpen;
+          },
+          accounts: accounts));
+      await t.pumpAndSettle();
+      expect(find.text('New research run'), findsOneWidget);
+      expect(find.text('Blasto URL'), findsNothing);
+      expect(fake.to('/api/settings').first.headers['Authorization'],
+          'Bearer access-saved');
+    });
+
+    testWidgets('account menu switches accounts and can add another', (t) async {
+      final first = BlastoAccount(
+        id: '$pulse|user',
+        blastoUrl: pulse,
+        email: 'user@example.org',
+        displayName: 'Casey',
+        accessToken: 'legacy',
+        refreshToken: '',
+        idToken: '',
+        expiresAt: DateTime.now().toUtc().toIso8601String(),
+        addedAt: DateTime.now().toUtc().toIso8601String(),
+      );
+      final second = BlastoAccount(
+        id: '$pulse|other',
+        blastoUrl: pulse,
+        email: 'other@example.org',
+        displayName: 'Riley',
+        accessToken: 'legacy',
+        refreshToken: '',
+        idToken: '',
+        expiresAt: DateTime.now().toUtc().toIso8601String(),
+        addedAt: DateTime.now().toUtc().toIso8601String(),
+      );
+      final accounts = MemoryBlastoAccountStore(BlastoAccountBook(
+        activeAccountId: first.id,
+        accounts: [first, second],
+      ));
+      await t.pumpWidget(PulseApp(
+          store: store,
+          open: fake.open,
+          browse: (url) async {
+            opened.add(url);
+            return canOpen;
+          },
+          accounts: accounts));
+      await t.pumpAndSettle();
+      expect(find.text('New research run'), findsOneWidget);
+      await t.tap(find.byTooltip('Account'));
+      await t.pumpAndSettle();
+      expect(find.text('Casey'), findsOneWidget);
+      expect(find.text('Riley'), findsOneWidget);
+      expect(find.text('Add another account'), findsOneWidget);
+      expect(find.text('Sign out'), findsOneWidget);
+      await tap(t, find.text('Riley'));
+      expect(accounts.book.activeAccountId, second.id);
+      expect(find.text('New research run'), findsOneWidget);
+      await t.tap(find.byTooltip('Account'));
+      await t.pumpAndSettle();
+      await tap(t, find.text('Add another account'));
+      expect(find.text('Blasto URL'), findsOneWidget);
+      expect(find.text('Sign in with Blasto Core'), findsOneWidget);
+    });
+
+    testWidgets('QR link signs in and approve asks before posting', (t) async {
+      final accounts = MemoryBlastoAccountStore();
+      await t.pumpWidget(PulseApp(
+          store: store,
+          open: fake.open,
+          browse: (url) async {
+            opened.add(url);
+            return canOpen;
+          },
+          accounts: accounts));
+      await t.pumpAndSettle();
+      expect(find.text('Scan QR code'), findsOneWidget);
+      await tap(t, find.text('More options'));
+      expect(find.byType(AutofillGroup), findsOneWidget);
+      final email = t.widget<TextField>(find.descendant(
+          of: find.byKey(const ValueKey('signInEmail')),
+          matching: find.byType(TextField)));
+      expect(email.autofillHints,
+          containsAll([AutofillHints.username, AutofillHints.email]));
+      expect(email.keyboardType, TextInputType.emailAddress);
+      final password = t.widget<TextField>(find.descendant(
+          of: find.byKey(const ValueKey('password')),
+          matching: find.byType(TextField)));
+      expect(password.autofillHints, [AutofillHints.password]);
+      await tap(t, find.text('Scan QR code'));
+      await t.enterText(find.byKey(const ValueKey('qrUri')),
+          'blasto://qr-login?v=1&core=${Uri.encodeComponent(core)}&mode=link&code=link-1');
+      await tap(t, find.byKey(const ValueKey('qrPasteSubmit')));
+      expect(jsonDecode(fake.to('/api/auth/qr/redeem').single.body),
+          {'code': 'link-1'});
+      expect(find.text('New research run'), findsOneWidget);
+      expect(accounts.book.activeAccountId, isNotEmpty);
+      expect(accounts.book.active?.email, 'qr@example.org');
+      expect(accounts.book.active?.accessToken, 'access-qr');
+
+      await t.tap(find.byTooltip('Account'));
+      await t.pumpAndSettle();
+      expect(find.text('Scan QR to sign in another device'), findsOneWidget);
+      await tap(t, find.text('Scan QR to sign in another device'));
+      await t.enterText(find.byKey(const ValueKey('qrUri')),
+          'blasto://qr-login?v=1&core=${Uri.encodeComponent(core)}&mode=approve&challenge=chal-9');
+      await tap(t, find.byKey(const ValueKey('qrPasteSubmit')));
+      expect(find.text('Sign in another device?'), findsOneWidget);
+      expect(find.textContaining('core.blasto.dev'), findsOneWidget);
+      await tap(t, find.byKey(const ValueKey('qrApprove')));
+      final approve = fake.to('/api/auth/qr/approve').single;
+      expect(jsonDecode(approve.body), {'challenge': 'chal-9'});
+      expect(approve.headers['Authorization'], 'Bearer access-qr');
+    });
   });
 }

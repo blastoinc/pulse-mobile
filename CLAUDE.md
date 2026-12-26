@@ -12,7 +12,7 @@ Keep Apple CarPlay, Siri AppIntents, Android Auto and Voice & Car Mode in parity
 
 ## Blasto Core sign-in
 
-Keep the OIDC client in lib/core_sso.dart and follow core_sso in spec/service.json. Offer it only when the server reports sso_enabled. Use the system browser, PKCE S256 and blasto-pulse://auth/callback, declared in Info.plist and AndroidManifest.xml. Keep Core tokens in memory and send the access token only to the Pulse server. Sign-out must end the Core session in every Blasto app. Keep password sign-in working with and without Core. Update test/core_sso_test.dart with every change.
+Keep the OIDC client in lib/core_sso.dart and follow core_sso in spec/service.blastospec. Offer it only when the server reports sso_enabled. Use the system browser, PKCE S256 and blasto-pulse://auth/callback, declared in Info.plist and AndroidManifest.xml. Keep the live Core session in memory, persist shared accounts as blasto_accounts_v1, and send the access token only to the Pulse server. Sign-out must end the Core session in every Blasto app. Keep password sign-in working with and without Core. Update test/core_sso_test.dart with every change.
 
 ## Localization
 

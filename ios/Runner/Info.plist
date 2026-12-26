@@ -15,6 +15,8 @@
 	<string>Listen when you start a Blasto Pulse voice command.</string>
 	<key>NSSiriUsageDescription</key>
 	<string>Run Blasto Pulse shortcuts with Siri.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Scan a Blasto sign-in QR code.</string>
 	<key>NSAppTransportSecurity</key>
 	<dict><key>NSAllowsLocalNetworking</key><true/></dict>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
