@@ -1,24 +1,57 @@
 workflows:
-  android:
-    name: Blasto Pulse Android
+  ios-testflight:
+    name: iOS TestFlight
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    integrations:
+      app_store_connect: blasto_asc
     environment:
       flutter: 3.47.9
-      java: 17
-    scripts:
-      - flutter pub get
-      - flutter build appbundle --release
-    artifacts:
-      - build/app/outputs/bundle/release/*.aab
-  ios:
-    name: Blasto Pulse iOS
-    environment:
-      flutter: 3.47.9
+      xcode: latest
+      cocoapods: default
       ios_signing:
         distribution_type: app_store
         bundle_identifier: dev.blasto.pulseMobile
     scripts:
-      - flutter pub get
-      - xcode-project use-profiles
-      - flutter build ipa --release --export-options-plist=/Users/builder/export_options.plist
+      - name: Get Flutter packages
+        script: flutter pub get
+      - name: Set up code signing
+        script: xcode-project use-profiles
+      - name: Build signed IPA
+        script: flutter build ipa --release --build-number=$PROJECT_BUILD_NUMBER --export-options-plist=/Users/builder/export_options.plist
     artifacts:
       - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+      - flutter_drive.log
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true
+
+  android-release:
+    name: Android Release
+    instance_type: linux_x2
+    max_build_duration: 60
+    environment:
+      flutter: 3.47.9
+      java: 17
+      android_signing:
+        - blasto_upload_keystore
+    scripts:
+      - name: Get Flutter packages
+        script: flutter pub get
+      - name: Build signed release AAB
+        script: flutter build appbundle --release --build-number=$PROJECT_BUILD_NUMBER
+      - name: Build signed release APK
+        script: flutter build apk --release --build-number=$PROJECT_BUILD_NUMBER
+      - name: Publish to Google Play internal track
+        script: |
+          google-play bundles publish \
+            --credentials "@env:GCLOUD_SERVICE_ACCOUNT_CREDENTIALS" \
+            --track internal \
+            --bundle build/app/outputs/bundle/release/app-release.aab
+        when:
+          condition: env.GCLOUD_SERVICE_ACCOUNT_CREDENTIALS != ""
+    artifacts:
+      - build/app/outputs/bundle/release/*.aab
+      - build/app/outputs/flutter-apk/*.apk

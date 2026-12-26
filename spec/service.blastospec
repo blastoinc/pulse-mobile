@@ -13,7 +13,7 @@
     "ios": "dev.blasto.pulseMobile"
   },
   "car_voice": {
-    "platforms": ["Apple CarPlay", "Siri AppIntents", "Android Auto"],
+    "platforms": ["Siri AppIntents", "Android Auto", "Voice & Car Mode"],
     "languages": ["en", "es"],
     "channel": "dev.blasto.pulse_mobile/car_voice",
     "inbound": ["command", "template"],
@@ -22,7 +22,8 @@
     "max_reply_characters": 220,
     "max_reply_sentences": 2,
     "session": "active phone workspace",
-    "fallback": "Cached opportunities. Sample workspace handoffs only preview."
+    "fallback": "Cached opportunities. Sample workspace handoffs only preview.",
+    "ios_carplay": "Customer iOS builds omit CarPlay scene, capability and entitlement declarations until Apple grants a CarPlay entitlement. Phone Voice & Car Mode and Siri App Intents stay available."
   },
   "authentication": [
     "bearer",
@@ -96,8 +97,37 @@
       "id": "compiled-only-distribution",
       "rule": "Customer builds are Flutter release builds (flutter build with --release). Ship only compiled output: no source checkout, raw source, source maps, tests or specs. A release must not ship if its artifact includes source files or source maps. Keep installation easy.",
       "severity": "must"
+    },
+    {
+      "id": "carplay-free-ios-distribution",
+      "rule": "iOS Info.plist, entitlements and the Xcode project must not declare a CarPlay scene or CarPlay capability while the app has no Apple CarPlay entitlement. Keep the phone window scene, Siri App Intents and Voice & Car Mode.",
+      "severity": "must"
+    },
+    {
+      "id": "release-signing",
+      "rule": "Android release builds sign with android/key.properties or CM_KEYSTORE_PATH, CM_KEYSTORE_PASSWORD, CM_KEY_ALIAS and CM_KEY_PASSWORD when those values are present. Without them, local and CI release builds fall back to debug signing. Keep keystores, key.properties and signing secrets out of Git. Codemagic ios-testflight uses App Store signing for dev.blasto.pulseMobile. Codemagic android-release signs with blasto_upload_keystore for applicationId dev.blasto.pulse_mobile.",
+      "severity": "must"
     }
   ],
+  "distribution": {
+    "codemagic": "codemagic.yaml",
+    "ios": {
+      "workflow": "ios-testflight",
+      "bundle_identifier": "dev.blasto.pulseMobile",
+      "signing": "app_store",
+      "app_store_connect": "blasto_asc",
+      "publish": "Upload the signed IPA and submit to TestFlight. Do not assign Internal Testers; that group already has access to all builds.",
+      "build_number": "Codemagic PROJECT_BUILD_NUMBER"
+    },
+    "android": {
+      "workflow": "android-release",
+      "application_id": "dev.blasto.pulse_mobile",
+      "signing": "blasto_upload_keystore, or local android/key.properties, or CM_KEYSTORE_PATH with CM_KEYSTORE_PASSWORD, CM_KEY_ALIAS and CM_KEY_PASSWORD",
+      "artifacts": ["release AAB", "release APK"],
+      "publish": "Google Play internal track only when GCLOUD_SERVICE_ACCOUNT_CREDENTIALS is configured. Skip the upload when that secret is absent.",
+      "build_number": "Codemagic PROJECT_BUILD_NUMBER"
+    }
+  },
   "theme": {
     "field": "theme_preference",
     "values": ["system", "light", "dark"],
