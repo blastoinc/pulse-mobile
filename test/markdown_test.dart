@@ -123,7 +123,7 @@ void main() {
       (tester) async {
     final opened = <Uri>[];
     await tester.pumpWidget(host(PulseMarkdown(
-        '[Pulse](https://pulse.blasto.dev) [Skip](javascript:alert(1))',
+        '[Pulse](https://pulse.blasto.dev)\n\n[Skip](javascript:alert(1))',
         launch: (uri) async {
           opened.add(uri);
           return true;

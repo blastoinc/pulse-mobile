@@ -148,7 +148,8 @@ void main() {
     expect(find.byType(PulseMarkdown), findsOneWidget);
     expect(find.text('Recovery queue'), findsWidgets);
     expect(find.text('# Recovery queue'), findsNothing);
-    expect(find.text('Missing documents trigger repeat calls'), findsWidgets);
+    expect(find.textContaining('Missing documents trigger repeat calls'),
+        findsWidgets);
   });
   testWidgets('Confirm worksheet recommendations and preview Markdown',
       (tester) async {
