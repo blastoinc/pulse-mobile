@@ -101,7 +101,6 @@
     "markdown_rendering",
     "vibe_handoff",
     "email_notifications",
-    "licensing",
     "demo_mode",
     "account_menu",
     "shared_accounts",
@@ -198,6 +197,7 @@
     "worksheets": "Listed in Opportunities",
     "demo_mode": "Hidden in customer release builds. Debug builds offer Demo Mode. Store review builds may keep it with STORE_REVIEW=true.",
     "sign_in": "Centered card with the Blasto Pulse icon, one Blasto URL field, Sign in with Blasto Core, Scan QR code, and the shared-app subtitle. Email, setup and register stay collapsed under More options.",
+    "signup": "Ask for the Setup code when capabilities report setup_code_required, or after SETUP_CODE_INVALID or SETUP_CODE_NOT_CONFIGURED, and send it as setup_code and invite_code. Ask for the server owner's invite code on Register. Say that registration is closed when invite_codes is false or after REGISTRATION_CLOSED. Treat an older server that reports invite_only_signup true as asking for a code on both forms. Keep codes in memory only. Never link to an access request.",
     "account_menu": "Show the active shared account, one-tap switching, Add another account, Scan QR to sign in another device, Settings and Sign out."
   },
   "app_switcher": {
@@ -205,11 +205,11 @@
     "current_app": "pulse",
     "uri_scheme": "blasto-pulse://",
     "carplay_visible": false,
-    "order": ["command-center", "core", "vibe", "pulse", "bots", "admin"],
+    "order": ["command-center", "core", "vibe", "pulse", "bots"],
     "response": "api_version 1 string, switcher with current_app pulse, nonnegative integer revision and entitled_apps containing id, name, icon_key, web_url, uri_scheme and sso_handoff.",
     "transport": "Authenticated GET app-switcher, falling back to entitlements for 404, 405 or missing switcher. Preserve server order and render only validated grants. No model calls.",
     "cache": "Memory only per PulseClient origin and authenticated session. Refresh at authenticated workspace startup, on higher entitlement revisions and on resume at most once per minute. Retain grants on network errors and 5xx. Invalidate on logout or session replacement.",
-    "suspension": "Authenticated HTTP 402 LICENSE_SUSPENDED clears grants, blocks navigation and shows renewal and sign-out. Require a fresh session after renewal.",
+    "older_servers": "Ignore a Blasto Admin row. HTTP 402 is an ordinary error.",
     "presentation": "56dp phone bar with static mark up to one grant. Otherwise open a localized safe-area modal sheet with selected Pulse row and 56dp minimum rows. Use Concept 06 light and Concept 03 dark tokens, 20px sheet radius and accent-soft selection.",
     "handoff": "Receive blasto-pulse://open without changing session state. Probe the registered sibling scheme plus open without credentials. Launch externally or use an in-app browser at the validated HTTPS origin. HTTP loopback only for localhost and 127.0.0.1 with BLASTO_LOCAL_MODE=true.",
     "implementation": ["lib/app_switcher.dart", "lib/switcher_ui.dart", "lib/app.dart", "lib/server.dart", "lib/settings.dart", "pubspec.yaml", "assets/repo-icons/", "assets/fonts/", "ios/Runner/Info.plist", "android/app/src/main/AndroidManifest.xml"],
@@ -307,23 +307,16 @@
     },
     {
       "method": "POST",
-      "path": "/api/v1/waitlist",
-      "authenticated": false,
-      "required_fields": ["name", "email"],
-      "optional_fields": ["company", "use_case", "language", "source"],
-      "source": "pulse-mobile",
-      "produces": "application/json"
-    },
-    {
-      "method": "POST",
-      "required_fields": ["email", "password", "invite_code"],
+      "required_fields": ["email", "password"],
+      "optional_fields": ["setup_code", "invite_code"],
       "path": "/api/auth/setup",
       "authenticated": false,
       "produces": "application/json"
     },
     {
       "method": "POST",
-      "required_fields": ["email", "password", "invite_code"],
+      "required_fields": ["email", "password"],
+      "optional_fields": ["invite_code"],
       "path": "/api/auth/register",
       "authenticated": false,
       "produces": "application/json"
@@ -499,12 +492,6 @@
     {
       "method": "POST",
       "path": "/api/projects/:id/shares",
-      "authenticated": true,
-      "produces": "application/json"
-    },
-    {
-      "method": "GET",
-      "path": "/api/license/status",
       "authenticated": true,
       "produces": "application/json"
     },

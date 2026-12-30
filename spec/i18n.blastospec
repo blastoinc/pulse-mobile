@@ -5,7 +5,7 @@
   "default_language": "en",
   "intl_locales": { "en": "en-US", "es": "es-ES" },
   "catalogs": "lib/l10n/app_{language}.arb",
-  "app_switcher": "Both catalogs mirror all 12 switcher_* messages from branding app-switcher-v1 locales. Localize billingTitle, billingBody and billingRenew for suspension. Preserve registered product names in both locales.",
+  "app_switcher": "Both catalogs mirror all 12 switcher_* messages from branding app-switcher-v1 locales. Preserve registered product names in both locales.",
   "invariants": [
     "Localize all user-facing strings including Account, Settings and Demo Mode. No hardcoded UI copy.",
     "Use formal usted in all Spanish copy, including Help, voice prompts and native fallbacks. Reserve em dashes for empty values.",

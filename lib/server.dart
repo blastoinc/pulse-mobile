@@ -102,8 +102,7 @@ class PulseClient {
         rethrow;
       }
     }
-    if (session != _switcher || session.suspended ||
-        (core == null && token.isEmpty)) {
+    if (session != _switcher || (core == null && token.isEmpty)) {
       throw const PulseHttpError(401, '');
     }
     return object(jsonDecode(await _send('entitlements', 'GET', null)));
@@ -144,14 +143,13 @@ class PulseClient {
   }
 
   Future<String> _send(String path, String method, Json? data) async {
-    final grants = _switcher;
-    final session = path == 'v1/waitlist' ? null : core;
+    final session = core;
     await session?.ensureFresh();
     final bearer = session?.accessToken ?? token;
     final req = http.Request(method, Uri.parse('$baseUrl/api/$path'))
       ..followRedirects = false
       ..headers['Accept-Language'] = language;
-    if (bearer.isNotEmpty && path != 'v1/waitlist') {
+    if (bearer.isNotEmpty) {
       req.headers['Authorization'] = 'Bearer $bearer';
     }
     if (data != null) {
@@ -163,21 +161,6 @@ class PulseClient {
         .then(http.Response.fromStream)
         .timeout(const Duration(seconds: 90));
     final body = utf8.decode(res.bodyBytes, allowMalformed: res.statusCode >= 400);
-    if (res.statusCode == 402 && bearer.isNotEmpty && path != 'v1/waitlist') {
-      Uri? renewal;
-      try {
-        final data = object(jsonDecode(body));
-        final url = Uri.tryParse(str(data['renewUrl']));
-        if (data['code'] == 'LICENSE_SUSPENDED' && url != null &&
-            url.scheme == 'https' && url.host.isNotEmpty &&
-            url.userInfo.isEmpty) {
-          renewal = url;
-        }
-      } on FormatException {
-        // Fail closed even if a proxy replaced the response body.
-      }
-      grants.suspend(renewal);
-    }
     if (res.statusCode == 401 && session != null) {
       try {
         // Core tells whether the person signed out in another Blasto app.
@@ -188,21 +171,38 @@ class PulseClient {
     }
     if (res.statusCode < 200 || res.statusCode >= 300) {
       String message = messages.httpError(res.statusCode.toString());
+      String code = '';
       try {
-        message = str(object(jsonDecode(body))['error'], message);
+        final error = object(jsonDecode(body));
+        message = str(error['error'], message);
+        code = str(error['code'], message);
       } on FormatException {/* Non-JSON proxy error. */}
-      if (path == 'auth/setup' || path == 'auth/register') {
-        message = switch (message) {
-          'INVITE_REQUIRED' => messages.inviteRequired,
-          'INVITE_INVALID' || 'INVITE_REVOKED' || 'INVITE_EXPIRED' ||
-          'INVITE_EXHAUSTED' => messages.inviteUnavailable,
-          _ => message,
-        };
-      }
-      throw PulseHttpError(res.statusCode, message);
+      throw PulseHttpError(res.statusCode,
+          _signupMessage(code, setup: path == 'auth/setup') ?? message,
+          code: code);
     }
     return body;
   }
+
+  /// Localizes the signup codes of current servers and of older servers, which
+  /// still answer with INVITE_* codes.
+  String? _signupMessage(String code, {required bool setup}) => switch (code) {
+        'SETUP_CODE_INVALID' => messages.setupCodeInvalid,
+        'SETUP_CODE_NOT_CONFIGURED' => messages.setupCodeMissing,
+        'REGISTRATION_CLOSED' => messages.registrationClosed,
+        'WAITLIST_CLOSED' => messages.waitlistClosed,
+        'INVITE_REQUIRED' ||
+        'INVITE_INVALID' ||
+        'INVITE_REVOKED' ||
+        'INVITE_EXPIRED' ||
+        'INVITE_EXHAUSTED' =>
+          setup
+              ? messages.setupCodeInvalid
+              : code == 'INVITE_REQUIRED'
+                  ? messages.inviteRequired
+                  : messages.inviteUnavailable,
+        _ => null,
+      };
 
   Future<Json> _call(String path, [String method = 'GET', Json? data]) async {
     final grants = _switcher;
@@ -266,8 +266,11 @@ class PulseClient {
   Future<Json> health() => _call('health');
   Future<PulseCapabilities> capabilities() async =>
       PulseCapabilities.fromJson(await _call('capabilities'));
+
+  /// Older servers read the setup code from invite_code.
   Future<String> login(String email, String password,
-      {bool setup = false, bool register = false, String? inviteCode}) async {
+      {bool setup = false, bool register = false, String code = ''}) async {
+    final given = code.trim();
     final action = setup
         ? 'setup'
         : register
@@ -276,7 +279,8 @@ class PulseClient {
     final j = await _call('auth/$action', 'POST', {
       'email': email,
       'password': password,
-      if (setup || register) 'invite_code': (inviteCode ?? '').trim(),
+      if (setup && given.isNotEmpty) 'setup_code': given,
+      if ((setup || register) && given.isNotEmpty) 'invite_code': given,
     });
     accountLanguage = _preference(object(j['user'])) ?? _preference(j);
     token = str(j['token']);
@@ -284,27 +288,6 @@ class PulseClient {
       throw DisplayFormatError(messages.missingToken);
     }
     return token;
-  }
-
-  Future<void> submitWaitlist({
-    required String name,
-    required String email,
-    String? company,
-    String? useCase,
-    String? language,
-  }) async {
-    final result = await _call('v1/waitlist', 'POST', {
-      'name': name.trim(),
-      'email': email.trim(),
-      if (company != null && company.trim().isNotEmpty) 'company': company.trim(),
-      if (useCase != null && useCase.trim().isNotEmpty) 'use_case': useCase.trim(),
-      if (language != null && language.trim().isNotEmpty) 'language': language.trim(),
-      'source': 'pulse-mobile',
-    });
-    final request = object(object(result['data'])['request']);
-    if (result['ok'] != true || request['status'] != 'pending') {
-      throw DisplayError(messages.waitlistFailed);
-    }
   }
 
   Future<Json> forgotPassword(String email) =>
@@ -390,8 +373,6 @@ class PulseClient {
   Future<String> exportWorksheet(String id) =>
       _send('worksheets/$id/export', 'GET', null);
   Future<Json> walkthrough() => _call('setup/walkthrough');
-  Future<LicenseStatus> license() async => LicenseStatus.fromJson(
-      object((await _call('license/status'))['license']));
   Future<Json> settings([Json? changes]) async {
     final response =
         await _call('settings', changes == null ? 'GET' : 'PATCH', changes);

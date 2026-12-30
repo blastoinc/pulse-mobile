@@ -199,21 +199,24 @@ class SetupStep {
   const SetupStep(this.name, this.done);
 }
 
-class LicenseStatus {
-  final String status, source;
-  final DateTime? expiresAt;
-  LicenseStatus.fromJson(Json j)
-      : status = str(j['status']),
-        source = str(j['source']),
-        expiresAt = date(j['expires_at']);
-}
-
 class PulseCapabilities {
   final String apiVersion;
   final List<String> lenses, models;
   final List<WorksheetField> prompts;
+
+  /// Whether the first owner needs a setup code. Older servers report
+  /// invite_only_signup and take the same code.
+  final bool setupCode;
+
+  /// Whether the server says that nobody can register.
+  final bool registrationClosed;
   PulseCapabilities.fromJson(Json j)
       : apiVersion = j['api_version'].toString(),
+        setupCode = object(j['capabilities'])['setup_code_required'] == true ||
+            object(j['capabilities'])['invite_only_signup'] == true,
+        registrationClosed =
+            object(j['capabilities'])['invite_codes'] == false &&
+                object(j['capabilities'])['invite_only_signup'] != true,
         lenses = strings(object(j['capabilities'])['lenses']),
         models = strings(object(j['capabilities'])['models']),
         prompts = rows(object(j['capabilities'])['prompts'])

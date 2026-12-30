@@ -10,7 +10,6 @@ class Workspace extends ChangeNotifier {
   final PulseClient? client;
   bool get demo => client == null;
   late PulseCapabilities capabilities;
-  late LicenseStatus license;
   List<SetupStep> steps = [];
   Json settings = {};
   List<ResearchRun> runs = [];
@@ -89,13 +88,11 @@ class Workspace extends ChangeNotifier {
           'lenses': demoLenses
         }
       });
-      license = LicenseStatus.fromJson({'status': 'trial', 'source': 'demo'});
       steps = const [
         SetupStep('owner', true),
         SetupStep('core', false),
         SetupStep('vibe', false),
-        SetupStep('email', false),
-        SetupStep('license', true)
+        SetupStep('email', false)
       ];
       _generate({
         'sample': true,
@@ -127,10 +124,10 @@ class Workspace extends ChangeNotifier {
     final api = client!;
     settings = await api.settings(changes);
     final setup = await api.walkthrough();
-    license = LicenseStatus.fromJson(object(setup['license']));
     steps = [
       for (final entry in object(setup['checklist']).entries)
-        SetupStep(entry.key, entry.value == true)
+        // Older servers still list a license step.
+        if (entry.key != 'license') SetupStep(entry.key, entry.value == true)
     ];
     _publish();
   }

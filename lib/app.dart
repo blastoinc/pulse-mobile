@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'app_switcher.dart' show PulseHttpError;
 import 'blasto_accounts.dart';
 import 'blasto_url.dart';
 import 'car_voice.dart';
@@ -142,11 +143,7 @@ class _PulseAppState extends State<PulseApp> with WidgetsBindingObserver {
         api.token = account.accessToken;
       }
       final w = Workspace(api);
-      try {
-        await w.load();
-      } on DisplayError {
-        if (!api.switcher.suspended) rethrow;
-      }
+      await w.load();
       await widget.store.saveUrl(api.baseUrl);
       await widget.store.saveBlastoUrl(account.blastoUrl);
       await persistAccount(api, account.blastoUrl,
@@ -260,22 +257,10 @@ class _PulseAppState extends State<PulseApp> with WidgetsBindingObserver {
     }
   }
 
-  void grantsChanged() {
-    if (workspace?.client?.switcher.suspended == true && voice != null) {
-      voice?.dispose();
-      voice = null;
-      setState(() {});
-    }
-  }
-
   void enter(Workspace w) {
     adding = false;
     workspace = w;
-    final grants = w.client?.switcher;
-    grants?.addListener(grantsChanged);
-    if (grants?.suspended != true) {
-      voice = CarVoiceController(w, widget.store.prefs);
-    }
+    voice = CarVoiceController(w, widget.store.prefs);
     index = 0;
     farewell = null;
     w.client?.core?.onEnded = () {
@@ -286,7 +271,7 @@ class _PulseAppState extends State<PulseApp> with WidgetsBindingObserver {
     };
     languages.attach(w.client);
     unawaited(themes.attach(w.client));
-    unawaited(grants?.refresh());
+    unawaited(w.client?.switcher.refresh());
   }
 
   void exit([String? message]) {
@@ -294,7 +279,6 @@ class _PulseAppState extends State<PulseApp> with WidgetsBindingObserver {
     voice?.dispose();
     voice = null;
     final old = workspace;
-    old?.client?.switcher.removeListener(grantsChanged);
     workspace = null;
     languages.attach(null);
     unawaited(themes.attach(null));
@@ -309,7 +293,6 @@ class _PulseAppState extends State<PulseApp> with WidgetsBindingObserver {
     voice?.dispose();
     languages.dispose();
     themes.dispose();
-    workspace?.client?.switcher.removeListener(grantsChanged);
     workspace?.dispose();
     super.dispose();
   }
@@ -317,8 +300,6 @@ class _PulseAppState extends State<PulseApp> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     final w = workspace;
-    final grants = w?.client?.switcher;
-    final suspended = grants?.suspended == true;
     Widget settings(Workspace active) => Settings(
         active, voice, languages, themes, exit,
         browse: widget.browse, signedOut: forgetActiveAccount);
@@ -336,7 +317,7 @@ class _PulseAppState extends State<PulseApp> with WidgetsBindingObserver {
 
     return MaterialApp(
         // Drop any open routes when the workspace session changes.
-        key: ValueKey((w, suspended)),
+        key: ValueKey(w),
         locale: languages.locale,
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
@@ -378,85 +359,83 @@ class _PulseAppState extends State<PulseApp> with WidgetsBindingObserver {
                         shape: Border(
                             bottom: BorderSide(
                                 color: PulseTokens.of(context).line)),
-                        title: SwitcherTitle(grants),
+                        title: SwitcherTitle(w.client?.switcher),
                         actions: [
                           if (w.demo)
                             Padding(
                                 padding: const EdgeInsets.only(right: 8),
                                 child: Text(context.l10n.demoMode)),
-                          if (!w.demo && !suspended)
+                          if (!w.demo)
                             IconButton(
                                 tooltip: context.l10n.refresh,
                                 onPressed: () async {
                                   try {
                                     await w.refresh();
                                   } catch (e) {
-                                    if (context.mounted && grants?.suspended != true) {
+                                    if (context.mounted) {
                                       showFailure(context, e);
                                     }
                                   }
                                 },
                                 icon: const Icon(Icons.refresh)),
-                          if (!suspended)
-                            PopupMenuButton<String>(
-                                tooltip: context.l10n.account,
-                                icon: const Icon(Icons.account_circle_outlined),
-                                onSelected: (value) {
-                                  if (value == 'settings') {
-                                    openSettings(context, w);
-                                  } else if (value == 'add') {
-                                    unawaited(addAccount());
-                                  } else if (value == 'signOut') {
-                                    unawaited(signOutAccount());
-                                  } else if (value == 'qrApprove') {
-                                    unawaited(approveDevice(context));
-                                  } else if (value.startsWith('account:')) {
-                                    unawaited(switchAccount(
-                                        value.substring('account:'.length)));
-                                  }
-                                },
-                                itemBuilder: (context) {
-                                  final l = context.l10n;
-                                  final active = book.active;
-                                  return [
-                                    if (!w.demo && active != null)
-                                      PopupMenuItem(
-                                          enabled: false,
-                                          child: Text(active.label.isEmpty
-                                              ? l.account
-                                              : active.label)),
-                                    if (!w.demo)
-                                      for (final account in book.accounts)
-                                        if (account.id != active?.id)
-                                          PopupMenuItem(
-                                              value: 'account:${account.id}',
-                                              child: Text(account.label.isEmpty
-                                                  ? account.email
-                                                  : account.label)),
-                                    if (!w.demo)
-                                      PopupMenuItem(
-                                          value: 'add',
-                                          child: Text(l.addAnotherAccount)),
-                                    if (!w.demo)
-                                      PopupMenuItem(
-                                          value: 'qrApprove',
-                                          child: Text(l.scanQrApprove)),
+                          PopupMenuButton<String>(
+                              tooltip: context.l10n.account,
+                              icon: const Icon(Icons.account_circle_outlined),
+                              onSelected: (value) {
+                                if (value == 'settings') {
+                                  openSettings(context, w);
+                                } else if (value == 'add') {
+                                  unawaited(addAccount());
+                                } else if (value == 'signOut') {
+                                  unawaited(signOutAccount());
+                                } else if (value == 'qrApprove') {
+                                  unawaited(approveDevice(context));
+                                } else if (value.startsWith('account:')) {
+                                  unawaited(switchAccount(
+                                      value.substring('account:'.length)));
+                                }
+                              },
+                              itemBuilder: (context) {
+                                final l = context.l10n;
+                                final active = book.active;
+                                return [
+                                  if (!w.demo && active != null)
                                     PopupMenuItem(
-                                        value: 'settings',
-                                        child: Text(l.settings)),
-                                    if (!w.demo)
-                                      PopupMenuItem(
-                                          value: 'signOut',
-                                          child: Text(l.signOut)),
-                                  ];
-                                })
+                                        enabled: false,
+                                        child: Text(active.label.isEmpty
+                                            ? l.account
+                                            : active.label)),
+                                  if (!w.demo)
+                                    for (final account in book.accounts)
+                                      if (account.id != active?.id)
+                                        PopupMenuItem(
+                                            value: 'account:${account.id}',
+                                            child: Text(account.label.isEmpty
+                                                ? account.email
+                                                : account.label)),
+                                  if (!w.demo)
+                                    PopupMenuItem(
+                                        value: 'add',
+                                        child: Text(l.addAnotherAccount)),
+                                  if (!w.demo)
+                                    PopupMenuItem(
+                                        value: 'qrApprove',
+                                        child: Text(l.scanQrApprove)),
+                                  PopupMenuItem(
+                                      value: 'settings',
+                                      child: Text(l.settings)),
+                                  if (!w.demo)
+                                    PopupMenuItem(
+                                        value: 'signOut',
+                                        child: Text(l.signOut)),
+                                ];
+                              })
                         ]),
                     body: SafeArea(
-                        child: suspended ? settings(w) : IndexedStack(index: index, children: [
-                      Discover(w),
-                      Opportunities(w)
-                    ])),
-                    bottomNavigationBar: suspended ? null : NavigationBar(
+                        child: IndexedStack(
+                            index: index,
+                            children: [Discover(w), Opportunities(w)])),
+                    bottomNavigationBar: NavigationBar(
                         selectedIndex: index,
                         onDestinationSelected: (i) {
                           FocusManager.instance.primaryFocus?.unfocus();
@@ -495,8 +474,10 @@ class _Access extends StatefulWidget {
 class _AccessState extends State<_Access> {
   late String url = widget.store.blastoUrl;
   String email = '', password = '', token = '', mode = 'Sign in';
-  String invite = '', name = '', company = '', useCase = '';
-  bool waiting = false;
+
+  /// The setup code or invite code. Kept in memory only.
+  String code = '';
+  bool askSetupCode = false, registrationClosed = false;
   bool get signup => mode == 'Initial Setup' || mode == 'Register';
 
   bool finishing = false;
@@ -663,13 +644,7 @@ class _AccessState extends State<_Access> {
 
   Future<void> openWorkspace(PulseClient api, {String? blastoUrl}) async {
     final w = Workspace(api);
-    try {
-      await w.load();
-    } on DisplayError {
-      if (!api.switcher.suspended) {
-        rethrow;
-      }
-    }
+    await w.load();
     await widget.store.saveUrl(api.baseUrl);
     final saved = blastoUrl ??
         (url.trim().isEmpty ? api.baseUrl : normalizeBlastoUrl(url));
@@ -682,36 +657,41 @@ class _AccessState extends State<_Access> {
     widget.enter(w);
   }
 
-  Future<void> requestAccess() async {
-    final l = context.l10n;
-    if (name.trim().isEmpty ||
-        !RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email.trim())) {
-      throw DisplayError(l.waitlistInvalid);
+  void enterUrl(String value) {
+    url = value;
+    if (askSetupCode || registrationClosed) {
+      setState(() => askSetupCode = registrationClosed = false);
     }
-    final endpoints = await locate();
-    final api = widget.open(endpoints.pulse, language: l.localeName);
-    try {
-      await api.submitWaitlist(
-          name: name, email: email, company: company, useCase: useCase,
-          language: l.localeName);
-    } on Exception {
-      throw DisplayError(l.waitlistFailed);
-    } finally {
-      api.close();
-    }
-    if (!mounted || !waiting) return;
+  }
+
+  /// Shows what the server asks of new accounts. The server still decides.
+  Future<void> choose(String next) async {
     setState(() {
-      waiting = false;
-      name = company = useCase = '';
+      if (mode != next) code = '';
+      mode = next;
     });
-    notice(context, l.waitlistSuccess);
+    if (!signup || url.trim().isEmpty) return;
+    final language = context.l10n.localeName, asked = url;
+    PulseClient? api;
+    try {
+      final endpoints = await locate();
+      if (!mounted) return;
+      api = widget.open(endpoints.pulse, language: language);
+      final server = await api.capabilities();
+      if (!mounted || url != asked) return;
+      setState(() {
+        askSetupCode = server.setupCode;
+        registrationClosed = server.registrationClosed;
+      });
+    } on Exception {
+      // Submitting the form reports what is wrong.
+    } finally {
+      api?.close();
+    }
   }
 
   Future<void> connect() async {
     final language = context.l10n.localeName;
-    if (signup && invite.trim().isEmpty) {
-      throw DisplayError(context.l10n.inviteRequired);
-    }
     final endpoints = await locate();
     final api = widget.open(endpoints.pulse, language: language);
     try {
@@ -734,13 +714,23 @@ class _AccessState extends State<_Access> {
       await api.login(email.trim(), password,
           setup: mode == 'Initial Setup',
           register: mode == 'Register',
-          inviteCode: signup ? invite : null);
+          code: code);
       if (mode == 'Sign in') {
         TextInput.finishAutofillContext(shouldSave: true);
       }
       await openWorkspace(api);
-    } catch (_) {
+    } catch (e) {
       api.close();
+      if (e is PulseHttpError && signup && mounted) {
+        setState(() {
+          if (e.code == 'REGISTRATION_CLOSED') {
+            registrationClosed = true;
+          } else if (e.code.startsWith('SETUP_CODE_') ||
+              e.code.startsWith('INVITE_')) {
+            askSetupCode = true;
+          }
+        });
+      }
       rethrow;
     }
   }
@@ -792,7 +782,7 @@ class _AccessState extends State<_Access> {
                                       initialValue: url,
                                       keyboardType: TextInputType.url,
                                       autocorrect: false,
-                                      onChanged: (value) => url = value,
+                                      onChanged: enterUrl,
                                       decoration: InputDecoration(
                                           labelText: l.blastoUrl,
                                           hintText: l.blastoUrlHint)),
@@ -857,45 +847,25 @@ class _AccessState extends State<_Access> {
                                       childrenPadding: EdgeInsets.zero,
                                       title: Text(l.moreOptions),
                                       children: [
-                                        if (waiting) ...[
-                                          input(l.waitlistName, (v) => name = v,
-                                              initial: name,
-                                              key: const ValueKey(
-                                                  'waitlistName')),
-                                          input(l.email, (v) => email = v,
-                                              initial: email,
-                                              key: const ValueKey(
-                                                  'waitlistEmail')),
-                                          input(l.waitlistCompany,
-                                              (v) => company = v,
-                                              initial: company,
-                                              key: const ValueKey('company')),
-                                          input(l.waitlistUse,
-                                              (v) => useCase = v,
-                                              initial: useCase,
-                                              lines: 2,
-                                              key: const ValueKey('useCase')),
-                                          ActionButton(
-                                              l.waitlistSend, requestAccess,
-                                              key: const ValueKey(
-                                                  'sendWaitlist')),
-                                          TextButton(
-                                              onPressed: () => setState(
-                                                  () => waiting = false),
-                                              child: Text(l.cancel)),
-                                        ] else ...[
-                                          Wrap(spacing: 6, children: [
-                                            for (final m in [
-                                              'Sign in',
-                                              'Initial Setup',
-                                              'Register'
-                                            ])
-                                              ChoiceChip(
-                                                  label: Text(l.option(m)),
-                                                  selected: mode == m,
-                                                  onSelected: (_) =>
-                                                      setState(() => mode = m))
-                                          ]),
+                                        Wrap(spacing: 6, children: [
+                                          for (final m in [
+                                            'Sign in',
+                                            'Initial Setup',
+                                            'Register'
+                                          ])
+                                            ChoiceChip(
+                                                label: Text(l.option(m)),
+                                                selected: mode == m,
+                                                onSelected: (_) =>
+                                                    unawaited(choose(m)))
+                                        ]),
+                                        if (mode == 'Register' &&
+                                            registrationClosed)
+                                          Padding(
+                                              padding: const EdgeInsets.symmetric(
+                                                  vertical: 12),
+                                              child: Text(l.registrationClosed))
+                                        else ...[
                                           AutofillGroup(
                                               child: Column(
                                                   crossAxisAlignment:
@@ -939,30 +909,31 @@ class _AccessState extends State<_Access> {
                                                       textInputAction:
                                                           TextInputAction.done),
                                               ])),
-                                          if (signup) ...[
-                                            input(l.inviteCode, (v) => invite = v,
-                                                initial: invite,
-                                                key: const ValueKey('invite')),
-                                            TextButton(
-                                                onPressed: () => setState(
-                                                    () => waiting = true),
-                                                child: Text(l.waitlistLink)),
-                                          ],
+                                          if (mode == 'Register' ||
+                                              (mode == 'Initial Setup' &&
+                                                  askSetupCode))
+                                            input(
+                                                mode == 'Register'
+                                                    ? l.inviteCode
+                                                    : l.setupCode,
+                                                (v) => code = v,
+                                                initial: code,
+                                                key: ValueKey('code-$mode')),
                                           ActionButton(
                                               mode == 'Forgot Password'
                                                   ? l.requestReset
                                                   : l.option(mode),
                                               connect),
+                                        ],
+                                        TextButton(
+                                            onPressed: () => setState(() =>
+                                                mode = 'Forgot Password'),
+                                            child: Text(l.forgot)),
+                                        if (mode == 'Forgot Password')
                                           TextButton(
                                               onPressed: () => setState(() =>
-                                                  mode = 'Forgot Password'),
-                                              child: Text(l.forgot)),
-                                          if (mode == 'Forgot Password')
-                                            TextButton(
-                                                onPressed: () => setState(() =>
-                                                    mode = 'Reset password'),
-                                                child: Text(l.haveToken)),
-                                        ]
+                                                  mode = 'Reset password'),
+                                              child: Text(l.haveToken)),
                                       ])
                                 ]))
                       ])))),

@@ -4,7 +4,7 @@ The official Android and iOS app for [Blasto Pulse](https://pulse.blasto.dev), b
 
 Enter your **Blasto URL** and choose **Sign in with Blasto Core**. One login in the system auth session works across Blasto apps. **Scan QR code** can redeem a Blasto Core `blasto://qr-login` link from that same self-hosted URL. Saved accounts stay in the shared device store, so opening Pulse again restores the active account. Use **Account** to switch accounts, add another account, scan a QR code to sign in another device, or sign out. **Account → Settings → Sign out of all Blasto apps** ends the Core login everywhere. The app adds `https://` when needed and finds Pulse and Core from the customer host. There is no hosted default URL.
 
-Email sign-in, **Initial Setup** (first owner) and **Register** stay under **More options**. Password managers can fill and save the email and password for the entered host. Setup and registration require an invite code. Without a code, choose **Need an invite? Request waitlist access** on either form. Enter your name and email. Company and use case are optional. Your request stays pending until reviewed. Once you receive a code, return to the same signup form.
+Email sign-in, **Initial Setup** (first owner) and **Register** stay under **More options**. Password managers can fill and save the email and password for the entered host. Blasto Pulse is free. When you claim a new server, the app asks for a **Setup code** if the server needs one. It is the value of `BLASTO_SETUP_CODE` that you chose for that server. Registration is closed unless the server's owner allows it with invite codes of their own.
 
 Customer release builds do not offer Demo Mode on the sign-in screen. Store review builds can keep it with `--dart-define=STORE_REVIEW=true`. Debug builds still offer Demo Mode for local checks. Demo handoffs only show a preview.
 
@@ -14,7 +14,7 @@ The app uses the locked Blasto Inc themes: Concept 06 Iridescent Horizon in ligh
 | --- | --- |
 | Discover | Choose research lenses and a model, answer clarifying prompts, run research, and challenge an entire run. |
 | Opportunities | Search, filter, inspect five scoring signals, run Devil's Advocate, manage tags and teammates, create and edit worksheets, and send briefs. |
-| Account | Open Settings to check setup and licensing, configure services and email notifications, choose System, Light or Dark, and switch servers. |
+| Account | Open Settings to check setup, configure services and email notifications, choose System, Light or Dark, and switch servers. |
 
 See [setup and release instructions](docs/SETUP.md) and the [Blasto v5 service contract](spec/service.blastospec).
 

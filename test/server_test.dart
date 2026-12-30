@@ -1,8 +1,11 @@
 import 'dart:convert';
+import 'dart:ui' show Locale;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:pulse_mobile/app_switcher.dart' show PulseHttpError;
 import 'package:pulse_mobile/domain.dart';
+import 'package:pulse_mobile/l10n/app_localizations.dart';
 import 'package:pulse_mobile/server.dart';
 
 void main() {
@@ -99,60 +102,124 @@ void main() {
     await api.login('user@example.org', 'sample-password');
     expect(api.token, 'issued');
   });
+  test('Setup sends its code under the current and the older name', () async {
+    final api = mock('POST', 'auth/setup', {'token': 'issued'},
+        token: '',
+        body: {
+          'email': 'a@example.org',
+          'password': 'sample-password',
+          'setup_code': 'TEST',
+          'invite_code': 'TEST'
+        });
+    await api.login('a@example.org', 'sample-password',
+        setup: true, code: ' TEST ');
+    expect(api.token, 'issued');
+  });
+
+  test('Register sends a trimmed invite code', () async {
+    final api = mock('POST', 'auth/register', {'token': 'issued'},
+        token: '',
+        body: {
+          'email': 'a@example.org',
+          'password': 'sample-password',
+          'invite_code': 'TEST'
+        });
+    await api.login('a@example.org', 'sample-password',
+        register: true, code: ' TEST ');
+    expect(api.token, 'issued');
+  });
+
   for (final action in ['setup', 'register']) {
-    test('$action sends a trimmed invite code', () async {
+    test('$action leaves out an empty code', () async {
       final api = mock('POST', 'auth/$action', {'token': 'issued'},
           token: '',
-          body: {'email': 'a@example.org', 'password': 'sample-password',
-            'invite_code': 'TEST'});
+          body: {'email': 'a@example.org', 'password': 'sample-password'});
       await api.login('a@example.org', 'sample-password',
-          setup: action == 'setup',
-          register: action == 'register',
-          inviteCode: ' TEST ');
+          setup: action == 'setup', register: action == 'register', code: ' ');
       expect(api.token, 'issued');
     });
   }
 
-  test('Expired invite errors use the localized code mapping', () async {
-    final api = PulseClient('https://pulse.blasto.dev', language: 'es',
-        client: MockClient((request) async => http.Response(
-            '{"ok":false,"api_version":"1","error":"INVITE_EXPIRED"}', 410)));
-    addTearDown(api.close);
-    await expectLater(
-        api.login('a@example.org', 'sample-password',
-            register: true, inviteCode: 'TEST'),
-        throwsA(isA<DisplayError>().having(
-            (e) => e.message, 'message', api.messages.inviteUnavailable)));
+  test('Capabilities tell current, older and open servers apart', () {
+    PulseCapabilities read(Json flags) =>
+        PulseCapabilities.fromJson({'api_version': '1', 'capabilities': flags});
+    final closed = read({
+      'invite_only_signup': false,
+      'invite_codes': false,
+      'setup_code_required': true
+    });
+    expect(closed.setupCode, isTrue);
+    expect(closed.registrationClosed, isTrue);
+    final invited = read({
+      'invite_only_signup': false,
+      'invite_codes': true,
+      'setup_code_required': false
+    });
+    expect(invited.setupCode, isFalse);
+    expect(invited.registrationClosed, isFalse);
+    final older = read({'invite_only_signup': true, 'invite_codes': true});
+    expect(older.setupCode, isTrue);
+    expect(older.registrationClosed, isFalse);
+    final unknown = read({});
+    expect(unknown.setupCode, isFalse);
+    expect(unknown.registrationClosed, isFalse);
   });
 
-  test('Waitlist sends public JSON without session or blank fields', () async {
-    var calls = 0;
+  for (final language in ['en', 'es']) {
+    test('Signup error codes are localized in $language', () async {
+      final l = lookupAppLocalizations(Locale(language));
+      Future<PulseHttpError> refuse(int status, Json body,
+          {bool setup = false}) async {
+        final api = PulseClient('https://pulse.blasto.dev',
+            language: language,
+            client: MockClient((request) async => http.Response(
+                jsonEncode({'ok': false, 'api_version': '1', ...body}),
+                status)));
+        addTearDown(api.close);
+        try {
+          await api.login('a@example.org', 'sample-password',
+              setup: setup, register: !setup, code: 'TEST');
+        } on PulseHttpError catch (error) {
+          return error;
+        }
+        fail('The server refused this request.');
+      }
+
+      for (final (status, code, setup, message) in [
+        (403, 'SETUP_CODE_INVALID', true, l.setupCodeInvalid),
+        (503, 'SETUP_CODE_NOT_CONFIGURED', true, l.setupCodeMissing),
+        (403, 'REGISTRATION_CLOSED', false, l.registrationClosed),
+        (410, 'WAITLIST_CLOSED', false, l.waitlistClosed),
+        (400, 'INVITE_REQUIRED', false, l.inviteRequired),
+        (410, 'INVITE_EXPIRED', false, l.inviteUnavailable),
+        (400, 'INVITE_REQUIRED', true, l.setupCodeInvalid),
+        (410, 'INVITE_EXPIRED', true, l.setupCodeInvalid),
+      ]) {
+        for (final body in [
+          {'error': code},
+          {'code': code, 'error': 'Server text'}
+        ]) {
+          final error = await refuse(status, body, setup: setup);
+          expect(error.code, code);
+          expect(error.message, message);
+        }
+      }
+      final other = await refuse(429, {'error': 'Server text'});
+      expect(other.message, 'Server text');
+    });
+  }
+
+  test('HTTP 402 from an older server is an ordinary error', () async {
     final api = PulseClient('https://pulse.blasto.dev', token: 'session',
-        client: MockClient((request) async {
-      expect(request.method, 'POST');
-      expect(request.url.path, '/api/v1/waitlist');
-      expect(request.headers['authorization'], isNull);
-      final body = jsonDecode(request.body) as Json;
-      expect(body, {
-        'name': 'Ana',
-        'email': 'ana@example.org',
-        if (++calls == 1) ...{
-          'company': 'Example',
-          'use_case': 'Research',
-          'language': 'es',
-        },
-        'source': 'pulse-mobile',
-      });
-      return http.Response(
-          '{"api_version":"1","ok":true,"data":{"request":{"id":"1","status":"pending"}}}',
-          200);
-    }));
+        client: MockClient((request) async =>
+            http.Response('{"api_version":"1","error":"Server text"}', 402)));
     addTearDown(api.close);
-    await api.submitWaitlist(name: ' Ana ', email: 'ana@example.org ',
-        company: ' Example ', useCase: ' Research ', language: 'es');
-    await api.submitWaitlist(
-        name: 'Ana', email: 'ana@example.org', company: ' ');
-    expect(calls, 2);
+    await expectLater(
+        api.settings(),
+        throwsA(isA<PulseHttpError>()
+            .having((e) => e.status, 'status', 402)
+            .having((e) => e.message, 'message', 'Server text')));
+    expect(api.token, 'session');
   });
 
   test('Create a research run with clarifications', () async {

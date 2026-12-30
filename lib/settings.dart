@@ -3,7 +3,6 @@ import 'car_voice.dart';
 import 'core_sso.dart';
 import 'labels.dart';
 import 'help.dart';
-import 'date_format.dart';
 import 'locale_controller.dart';
 import 'domain.dart';
 import 'theme.dart';
@@ -87,26 +86,11 @@ class _SettingsState extends State<Settings> {
           child: Text(w.client?.core == null
               ? context.l10n.signOut
               : context.l10n.signOutEverywhere));
-    final grants = w.client?.switcher;
-    if (grants != null && grants.suspended) {
-      final renewal = grants.renewal;
-      return PageBody([
-        Heading(context.l10n.billingTitle),
-        Text(context.l10n.billingBody),
-        if (renewal != null)
-          ActionButton(context.l10n.billingRenew, () async {
-            await widget.browse(renewal);
-          }),
-        signOut
-      ]);
-    }
-    final license = w.license;
     final labels = {
       'owner': context.l10n.owner,
       'core': context.l10n.core,
       'vibe': context.l10n.vibe,
-      'email': context.l10n.delivery,
-      'license': context.l10n.validLicense
+      'email': context.l10n.delivery
     };
     return PageBody([
       HelpEntry(w.client),
@@ -180,18 +164,6 @@ class _SettingsState extends State<Settings> {
           ]),
         ],
       ),
-      Panel([
-        Heading(context.l10n.license),
-        Wrap(spacing: 8, runSpacing: 8, children: [
-          StatusPill(context.l10n.option(license.status),
-              kind: statusKind(license.status)),
-          StatusPill(context.l10n.option(license.source),
-              kind: statusKind(license.source))
-        ]),
-        if (license.expiresAt != null)
-          Text(context.l10n.expires(formatDate(
-              license.expiresAt!.toLocal(), context.l10n.localeName)))
-      ]),
       Text(w.client?.baseUrl ?? context.l10n.resetDemo),
       ActionButton(context.l10n.switchServer, switchServer),
       signOut

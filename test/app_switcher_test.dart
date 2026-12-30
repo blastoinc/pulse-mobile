@@ -22,10 +22,9 @@ Json row(String id) => {
         'vibe': 'Blasto Vibe',
         'pulse': 'Blasto Pulse',
         'bots': 'Blasto Bots',
-        'admin': 'Blasto Admin',
       }[id],
       'web_url': 'https://$id.tenant.test',
-      'uri_scheme': id == 'core' || id == 'admin' ? null : 'blasto-$id://',
+      'uri_scheme': id == 'core' ? null : 'blasto-$id://',
       'sso_handoff': true,
     };
 
@@ -40,11 +39,11 @@ Json payload({int revision = 2, List<Json>? apps}) => {
 
 void main() {
   test('v1 envelope, canonical order and approved branding tuples', () {
-    const ids = ['command-center', 'core', 'vibe', 'pulse', 'bots', 'admin'];
+    const ids = ['command-center', 'core', 'vibe', 'pulse', 'bots'];
     final data = SwitcherPayload.parse(payload(apps: ids.map(row).toList()));
     expect(data.apps.map((a) => a.id), ids);
     expect(data.revision, 2);
-    expect(data.apps.last.native, isNull);
+    expect(data.apps[1].native, isNull);
     expect(data.apps.first.ssoHandoff, isTrue);
     for (final bad in [
       {...payload(), 'api_version': 1},
@@ -61,10 +60,26 @@ void main() {
       row('vibe'),
       row('core')..remove('web_url'),
       row('bots')..['uri_scheme'] = 'other://',
-      row('admin')..['web_url'] = 'https://admin.tenant.test/?secret=value',
+      row('command-center')
+        ..['web_url'] = 'https://command-center.tenant.test/?secret=value',
       row('pulse'),
     ]));
     expect(filtered.apps.map((a) => a.id), ['vibe', 'pulse']);
+  });
+
+  test('ignores the Blasto Admin row of an older server', () {
+    final data = SwitcherPayload.parse(payload(apps: [
+      row('core'),
+      row('pulse'),
+      {
+        ...row('core'),
+        'id': 'admin',
+        'icon_key': 'admin',
+        'name': 'Blasto Admin',
+        'web_url': 'https://admin.tenant.test',
+      },
+    ]));
+    expect(data.apps.map((a) => a.id), ['core', 'pulse']);
   });
 
   test('origins reject placeholders, unsafe authorities, paths and secrets',
@@ -138,26 +153,26 @@ void main() {
     expect(await api.switcher.open(cached.first), isFalse);
   });
 
-  test('switcher 402 is terminal and never tries another route', () async {
+  test('switcher 402 hides the apps and never tries another route', () async {
     var calls = 0;
     final api = PulseClient('https://tenant.test', token: 'test',
         client: MockClient((r) async {
       expect(r.url.path, '/api/app-switcher');
       calls++;
-      if (calls == 1) {
-        return http.Response(jsonEncode(payload()), 200);
+      if (calls == 2) {
+        return http.Response('{"error":"Server text"}', 402);
       }
-      return http.Response('{"code":"LICENSE_SUSPENDED"}', 402);
+      return http.Response(jsonEncode(payload()), 200);
     }));
     addTearDown(api.close);
     await api.switcher.refresh();
     final old = api.switcher;
     expect(old.apps, hasLength(3));
     await old.refresh();
-    await old.refresh();
     expect(calls, 2);
-    expect(old.suspended, isTrue);
     expect(old.apps, isEmpty);
+    await old.refresh();
+    expect(old.apps, hasLength(3));
     api.token = 'another';
     expect(api.switcher, isNot(same(old)));
     expect(api.switcher.apps, isEmpty);
@@ -214,34 +229,17 @@ void main() {
     expect(calls, 3);
   });
 
-  test('402 on another Pulse route blocks even a pending native probe',
-      () async {
+  test('402 on another Pulse route keeps the apps', () async {
     final api = PulseClient('https://tenant.test', token: 'test',
-        client: MockClient((r) async {
-      if (r.url.path == '/api/app-switcher') {
-        return http.Response(jsonEncode(payload()), 200);
-      }
-      return http.Response(
-          jsonEncode({
-            'code': 'LICENSE_SUSPENDED',
-            'renewUrl': 'https://billing.tenant.test/renew',
-          }),
-          402);
-    }));
+        client: MockClient((r) async => r.url.path == '/api/app-switcher'
+            ? http.Response(jsonEncode(payload()), 200)
+            : http.Response('{"error":"Server text"}', 402)));
     addTearDown(api.close);
     final grants = api.switcher;
     await grants.refresh();
-    final probe = Completer<bool>();
-    final opening = grants.open(grants.apps[1],
-        probe: (_) => probe.future,
-        launch: (uri, mode) async => fail('suspended launch'));
     await expectLater(api.settings(), throwsA(isA<DisplayError>()));
-    probe.complete(true);
-    expect(await opening, isFalse);
-    await grants.refresh();
-    expect(grants.suspended, isTrue);
-    expect(grants.renewal?.host, 'billing.tenant.test');
-    expect(grants.apps, isEmpty);
+    expect(api.switcher, same(grants));
+    expect(grants.apps, hasLength(3));
   });
 
   test('probe and launch use bare native URI and clean browser fallback',

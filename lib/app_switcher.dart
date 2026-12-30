@@ -9,7 +9,6 @@ const _names = {
   'vibe': 'Blasto Vibe',
   'pulse': 'Blasto Pulse',
   'bots': 'Blasto Bots',
-  'admin': 'Blasto Admin',
 };
 
 final _origin = RegExp(
@@ -64,7 +63,7 @@ class EntitledApp {
 
   static EntitledApp? parse(Json row) {
     final id = str(row['id']);
-    final scheme = id == 'core' || id == 'admin' ? null : 'blasto-$id://';
+    final scheme = id == 'core' ? null : 'blasto-$id://';
     final url = switcherOrigin(str(row['web_url']));
     final handoff = row['sso_handoff'];
     if (row.length != 6 ||
@@ -111,7 +110,10 @@ class SwitcherPayload {
 
 class PulseHttpError extends DisplayError {
   final int status;
-  const PulseHttpError(this.status, super.message);
+
+  /// The server's error code, or its message when it sends no code.
+  final String code;
+  const PulseHttpError(this.status, super.message, {this.code = ''});
 }
 
 typedef AppLaunch = Future<bool> Function(Uri uri, LaunchMode mode);
@@ -127,10 +129,6 @@ class AppSwitcher extends ChangeNotifier {
   int _generation = 0;
   int _minimumRevision = -1;
   bool _ended = false;
-  bool _suspended = false;
-  Uri? _renewal;
-  bool get suspended => _suspended;
-  Uri? get renewal => _renewal;
   List<EntitledApp> get apps => _payload?.apps ?? const [];
 
   void endSession() {
@@ -140,23 +138,11 @@ class AppSwitcher extends ChangeNotifier {
     _ended = true;
     _generation++;
     _payload = null;
-    _renewal = null;
-    notifyListeners();
-  }
-
-  void suspend(Uri? renewal) {
-    if (_ended) {
-      return;
-    }
-    _generation++;
-    _payload = null;
-    _suspended = true;
-    _renewal = renewal;
     notifyListeners();
   }
 
   void observeRevision(Object? value) {
-    if (value is int && value > _minimumRevision && !_ended && !_suspended) {
+    if (value is int && value > _minimumRevision && !_ended) {
       _minimumRevision = value;
       _payload = null;
       notifyListeners();
@@ -167,7 +153,6 @@ class AppSwitcher extends ChangeNotifier {
   Future<void> refresh({bool resumed = false}) async {
     final now = DateTime.now();
     if (_ended ||
-        _suspended ||
         (resumed &&
             _lastAttempt != null &&
             now.difference(_lastAttempt!) < const Duration(minutes: 1))) {
@@ -180,12 +165,6 @@ class AppSwitcher extends ChangeNotifier {
       result = SwitcherPayload.parse(await _fetch());
     } on PulseHttpError catch (error) {
       if (error.status >= 500) {
-        return;
-      }
-      if (error.status == 402) {
-        if (!_suspended) {
-          suspend(null);
-        }
         return;
       }
     } on FormatException {

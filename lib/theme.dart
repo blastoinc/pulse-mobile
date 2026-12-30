@@ -145,11 +145,9 @@ class PulseTokens {
 }
 
 String statusKind(String value) => switch (value) {
-      'complete' || 'active' || 'Saved' || 'saved' || 'Valid license or trial' =>
-        'success',
+      'complete' || 'Saved' || 'saved' => 'success',
       'offline' || 'attention' => 'warning',
-      'expired' || 'unavailable' => 'danger',
-      'Validating' || 'demo' || 'trial' => 'info',
+      'Validating' || 'demo' => 'info',
       'New' => 'queued',
       _ => 'neutral',
     };
