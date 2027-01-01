@@ -58,36 +58,30 @@ void main() {
     expect(offerDemoMode, isTrue);
   });
 
-  testWidgets('Only signup requires an invite and offers the waitlist',
-      (tester) async {
+  testWidgets('Setup and registration need no access request', (tester) async {
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
     await tester.pumpWidget(PulseApp(store: ServerStore(prefs)));
     await tester.pumpAndSettle();
-    final invite = find.text('Invite Code');
-    const link = 'Need an invite? Request waitlist access';
-    expect(invite, findsNothing);
-    expect(find.text(link), findsNothing);
     await tapLabel(tester, 'More options');
+    expect(find.text('Invite code'), findsNothing);
     await tapLabel(tester, 'Initial Setup');
-    expect(invite, findsOneWidget);
+    expect(find.text('Setup code'), findsNothing);
+    expect(find.text('Invite code'), findsNothing);
+    expect(find.textContaining('waitlist'), findsNothing);
     final submit = find.widgetWithText(FilledButton, 'Initial Setup');
     await tester.ensureVisible(submit);
     await tester.pumpAndSettle();
     await tester.tap(submit);
     await tester.pumpAndSettle();
-    expect(find.text('Enter your invite code.'), findsOneWidget);
+    expect(find.text('Enter your Blasto URL.'), findsOneWidget);
     await tester.pump(const Duration(seconds: 5));
     await tester.pumpAndSettle();
     await tapLabel(tester, 'Register');
-    expect(invite, findsOneWidget);
-    await tapLabel(tester, link);
-    expect(find.text('Full name'), findsOneWidget);
-    expect(invite, findsNothing);
-    await tapLabel(tester, 'Cancel');
+    expect(find.text('Invite code'), findsOneWidget);
+    expect(find.textContaining('waitlist'), findsNothing);
     await tapLabel(tester, 'Sign in');
-    expect(invite, findsNothing);
-    expect(find.text(link), findsNothing);
+    expect(find.text('Invite code'), findsNothing);
   });
 
   testWidgets('Change language offline and persist it across app restarts',

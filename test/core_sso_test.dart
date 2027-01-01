@@ -54,6 +54,10 @@ class Fake {
   Map<String, dynamic> claims = {};
   int expiresIn = 300, issued = 0, workspaceStatus = 200, logoutStatus = 200;
   String? tokenError;
+
+  /// Signup flags and the answer to setup and registration.
+  Json signup = {};
+  String? signupError;
   final requests = <http.Request>[];
 
   Iterable<http.Request> to(String path) =>
@@ -98,13 +102,19 @@ class Fake {
         }, 401),
       '/api/auth/session' => json(fields),
       coreLoginPath => http.Response('', 302, headers: {'location': location}),
-      '/api/auth/login' => json({'token': 'legacy'}),
+      '/api/auth/setup' || '/api/auth/register' when signupError != null =>
+        json({'error': signupError}, 403),
+      '/api/auth/login' ||
+      '/api/auth/setup' ||
+      '/api/auth/register' =>
+        json({'token': 'legacy'}),
       '/api/auth/logout' => json({'ok': true}, logoutStatus),
       '/api/capabilities' => json({
           'capabilities': {
             'models': ['auto'],
             'lenses': demoLenses,
             'prompts': demoPrompts,
+            ...signup,
           }
         }),
       _ => json({'ok': true}, workspaceStatus),
@@ -403,14 +413,6 @@ void main() {
     expect(fake.requests.last.headers, isNot(contains('Authorization')));
   });
 
-  test('waitlist requests never carry the Core token', () async {
-    final api = fake.open(pulse)..core = await fake.signIn();
-    await expectLater(api.submitWaitlist(name: 'Ana', email: 'ana@example.org'),
-        throwsA(isA<DisplayError>()));
-    expect(fake.to('/api/v1/waitlist').single.headers,
-        isNot(contains('Authorization')));
-  });
-
   test('iOS and Android declare the callback', () {
     final plist = File('ios/Runner/Info.plist').readAsStringSync();
     expect(plist, contains('<string>blasto-pulse</string>'));
@@ -553,18 +555,94 @@ void main() {
       expect(t.takeException(), isNull);
     });
 
-    testWidgets('suspension replaces the workspace and preserves Core logout',
-        (t) async {
+    testWidgets('402 from an older server keeps the workspace open', (t) async {
       await signIn(t);
       fake.workspaceStatus = 402;
       await t.tap(find.byIcon(Icons.refresh));
       await t.pumpAndSettle();
-      expect(find.text('License suspended'), findsOneWidget);
-      expect(find.byType(NavigationBar), findsNothing);
-      expect(find.byIcon(Icons.keyboard_arrow_down), findsNothing);
-      await tap(t, find.text('Sign out of all Blasto apps'));
-      expect(opened.last.path, '/logout');
-      expect(coreButton, findsOneWidget);
+      expect(find.byType(SnackBar), findsOneWidget);
+      expect(find.byType(NavigationBar), findsOneWidget);
+      expect(find.byTooltip('Account'), findsOneWidget);
+      expect(t.takeException(), isNull);
+    });
+
+    Future<void> openSignup(WidgetTester t, String mode) async {
+      await launch(t);
+      await tap(t, find.text('More options'));
+      await tap(t, find.widgetWithText(ChoiceChip, mode));
+    }
+
+    Future<void> submit(WidgetTester t, String mode, {String? label}) async {
+      await t.enterText(
+          find.widgetWithText(TextFormField, 'Email'), 'user@example.org');
+      await t.enterText(
+          find.widgetWithText(TextFormField, 'Password'), 'sample-password');
+      if (label != null) {
+        await t.enterText(find.widgetWithText(TextFormField, label), ' TEST ');
+      }
+      await tap(t, find.widgetWithText(FilledButton, mode));
+    }
+
+    for (final (name, flags) in [
+      ('a current server', {'setup_code_required': true}),
+      ('an older server', {'invite_only_signup': true, 'invite_codes': true}),
+    ]) {
+      testWidgets('setup asks for the setup code of $name', (t) async {
+        fake.signup = flags;
+        await openSignup(t, 'Initial Setup');
+        await submit(t, 'Initial Setup', label: 'Setup code');
+        expect(jsonDecode(fake.to('/api/auth/setup').single.body), {
+          'email': 'user@example.org',
+          'password': 'sample-password',
+          'setup_code': 'TEST',
+          'invite_code': 'TEST',
+        });
+        expect(find.text('New research run'), findsOneWidget);
+      });
+    }
+
+    testWidgets('setup asks for a code only after the server wants one',
+        (t) async {
+      fake.signupError = 'SETUP_CODE_INVALID';
+      await openSignup(t, 'Initial Setup');
+      expect(find.text('Setup code'), findsNothing);
+      await submit(t, 'Initial Setup');
+      expect(find.textContaining('setup code is missing'), findsOneWidget);
+      expect(find.text('Setup code'), findsOneWidget);
+      fake.signupError = null;
+      await submit(t, 'Initial Setup', label: 'Setup code');
+      expect(
+          fake.to('/api/auth/setup').map((r) => jsonDecode(r.body)['setup_code']),
+          [null, 'TEST']);
+      expect(find.text('New research run'), findsOneWidget);
+    });
+
+    testWidgets('registration follows the server', (t) async {
+      final button = find.widgetWithText(FilledButton, 'Register');
+      fake.signup = {'invite_codes': false, 'invite_only_signup': false};
+      await openSignup(t, 'Register');
+      expect(find.textContaining('Registration is closed'), findsOneWidget);
+      expect(find.text('Invite code'), findsNothing);
+      expect(button, findsNothing);
+
+      fake.signup = {'invite_codes': true, 'invite_only_signup': false};
+      await tap(t, find.widgetWithText(ChoiceChip, 'Register'));
+      expect(find.textContaining('Registration is closed'), findsNothing);
+      await submit(t, 'Register', label: 'Invite code');
+      expect(jsonDecode(fake.to('/api/auth/register').single.body), {
+        'email': 'user@example.org',
+        'password': 'sample-password',
+        'invite_code': 'TEST',
+      });
+      expect(find.text('New research run'), findsOneWidget);
+    });
+
+    testWidgets('a refused registration closes the form', (t) async {
+      fake.signupError = 'REGISTRATION_CLOSED';
+      await openSignup(t, 'Register');
+      await submit(t, 'Register');
+      expect(find.widgetWithText(FilledButton, 'Register'), findsNothing);
+      expect(find.textContaining('Registration is closed'), findsWidgets);
     });
 
     testWidgets('sign-out warns when the browser cannot open', (t) async {
